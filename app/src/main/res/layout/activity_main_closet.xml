@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#121212">
+
+    <com.google.android.material.appbar.AppBarLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#121212">
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            app:title="My Wardrobe"
+            app:titleTextColor="#FFD700" />
+
+        <!-- Category Filter Chips -->
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none"
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="8dp">
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipGroupCategories"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:singleSelection="true">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipShirts"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:text="Shirts"
+                    app:chipBackgroundColor="@color/cardview_dark_background"
+                    android:textColor="#FFFFFF" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipBottoms"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Bottoms"
+                    app:chipBackgroundColor="@color/cardview_dark_background"
+                    android:textColor="#FFFFFF" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipShoes"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Shoes"
+                    app:chipBackgroundColor="@color/cardview_dark_background"
+                    android:textColor="#FFFFFF" />
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipBoots"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Boots"
+                    app:chipBackgroundColor="@color/cardview_dark_background"
+                    android:textColor="#FFFFFF" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipShorts"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Shorts"
+                    app:chipBackgroundColor="@color/cardview_dark_background"
+                    android:textColor="#FFFFFF" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipHoodie"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Hoodies"
+                    app:chipBackgroundColor="@color/cardview_dark_background"
+                    android:textColor="#FFFFFF" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipSweater"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Sweaters"
+                    app:chipBackgroundColor="@color/cardview_dark_background"
+                    android:textColor="#FFFFFF" />
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipJacket"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Jackets"
+                    app:chipBackgroundColor="@color/cardview_dark_background"
+                    android:textColor="#FFFFFF" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipCoat"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Coats"
+                    app:chipBackgroundColor="@color/cardview_dark_background"
+                    android:textColor="#FFFFFF" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipMatchedOutfits"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Matched Outfits"
+                    app:chipBackgroundColor="@color/cardview_dark_background"
+                    android:textColor="#FFD700" />
+
+            </com.google.android.material.chip.ChipGroup>
+        </HorizontalScrollView>
+
+    </com.google.android.material.appbar.AppBarLayout>
+
+    <!-- Closet Items Grid -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvClothingGrid"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:padding="8dp"
+        android:clipToPadding="false"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior"
+        tools:listitem="@layout/item_clothing" />
+
+    <!-- Add Item Floating Action Button -->
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fabAddClothing"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="24dp"
+        android:contentDescription="Add Apparel"
+        app:backgroundTint="#FFD700"
+        app:srcCompat="@android:drawable/ic_input_add"
+        app:tint="#121212" />
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

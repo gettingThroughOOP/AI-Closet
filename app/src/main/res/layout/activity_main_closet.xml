@@ -19,7 +19,6 @@
             app:title="My Wardrobe"
             app:titleTextColor="#FFD700" />
 
-        <!-- Category Filter Chips -->
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -53,63 +52,20 @@
                     android:textColor="#FFFFFF" />
 
                 <com.google.android.material.chip.Chip
-                    android:id="@+id/chipShoes"
+                    android:id="@+id/chipFootwear"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Shoes"
-                    app:chipBackgroundColor="@color/cardview_dark_background"
-                    android:textColor="#FFFFFF" />
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipBoots"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Boots"
+                    android:text="Footwear"
                     app:chipBackgroundColor="@color/cardview_dark_background"
                     android:textColor="#FFFFFF" />
 
                 <com.google.android.material.chip.Chip
-                    android:id="@+id/chipShorts"
+                    android:id="@+id/chipOuterwear"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Shorts"
-                    app:chipBackgroundColor="@color/cardview_dark_background"
-                    android:textColor="#FFFFFF" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipHoodie"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Hoodies"
-                    app:chipBackgroundColor="@color/cardview_dark_background"
-                    android:textColor="#FFFFFF" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipSweater"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Sweaters"
-                    app:chipBackgroundColor="@color/cardview_dark_background"
-                    android:textColor="#FFFFFF" />
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipJacket"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Jackets"
-                    app:chipBackgroundColor="@color/cardview_dark_background"
-                    android:textColor="#FFFFFF" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipCoat"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Coats"
+                    android:text="Outerwear"
                     app:chipBackgroundColor="@color/cardview_dark_background"
                     android:textColor="#FFFFFF" />
 
@@ -127,7 +83,6 @@
 
     </com.google.android.material.appbar.AppBarLayout>
 
-    <!-- Closet Items Grid -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvClothingGrid"
         android:layout_width="match_parent"
@@ -137,7 +92,6 @@
         app:layout_behavior="@string/appbar_scrolling_view_behavior"
         tools:listitem="@layout/item_clothing" />
 
-    <!-- Add Item Floating Action Button -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fabAddClothing"
         android:layout_width="wrap_content"

@@ -54,7 +54,10 @@ class OnboardingActivity : AppCompatActivity() {
     }
 
     private fun finishOnboarding() {
-        val intent = Intent(this, MainClosetActivity::class.java)
+        val userGender = intent.getStringExtra("USER_GENDER") ?: "Male"
+        val intent = Intent(this, MainClosetActivity::class.java).apply {
+            putExtra("USER_GENDER", userGender)
+        }
         startActivity(intent)
         finish()
     }

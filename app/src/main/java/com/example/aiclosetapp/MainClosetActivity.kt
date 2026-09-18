@@ -15,48 +15,51 @@ class MainClosetActivity : AppCompatActivity() {
     private lateinit var fabAddClothing: FloatingActionButton
     private lateinit var adapter: ClothingAdapter
 
+    private var userGender: String = "Male"
+    private var currentCategory: String = "Shirts"
+
     private val allClothingItems = listOf(
-        ClothingItem("1", "T-Shirts", "Shirts",  R.drawable.img_onboarding_1),
-        ClothingItem("2", "Jeans", "Bottoms", R.drawable.img_onboarding_2),
-        ClothingItem("3", "Dress Shirts", "Shirts", R.drawable.img_onboarding_2),
-        ClothingItem("4", "Sneakers", "Shoes", R.drawable.img_shoes),
-        ClothingItem("5","Hoodies","Hoodie",R.drawable.img_hoodie),
-        ClothingItem("6", "Sweater", "Sweater", R.drawable.img_sweater),
-        ClothingItem("7", "Jacket", "Jacket", R.drawable.img_jacket),
-        ClothingItem("8", "Coat", "Coat", R.drawable.img_coat),
-        ClothingItem("9", "Boots", "Boots", R.drawable.img_boots),
-        ClothingItem("10", "Shorts", "Shorts", R.drawable.img_shorts),
-        ClothingItem("11", "Already Matched Outfits", "Matched Outfits", R.drawable.img_onboarding_3)
+        ClothingItem("1", "T-Shirts", "Shirts", R.drawable.img_onboarding_1, "Unisex"),
+        ClothingItem("2", "Jeans", "Bottoms", R.drawable.img_onboarding_2, "Unisex"),
+        ClothingItem("3", "Dress Shirts", "Shirts", R.drawable.img_onboarding_2, "Male"),
+        ClothingItem("4", "Sneakers", "Footwear", R.drawable.img_shoes, "Unisex"),
+        ClothingItem("5", "Hoodies", "Outerwear", R.drawable.img_hoodie, "Unisex"),
+        ClothingItem("6", "Sweater", "Outerwear", R.drawable.img_sweater, "Unisex"),
+        ClothingItem("7", "Jacket", "Outerwear", R.drawable.img_jacket, "Unisex"),
+        ClothingItem("8", "Coat", "Outerwear", R.drawable.img_coat, "Unisex"),
+        ClothingItem("9", "Boots", "Footwear", R.drawable.img_boots, "Unisex"),
+        ClothingItem("10", "Shorts", "Bottoms", R.drawable.img_shorts, "Unisex"),
+        ClothingItem("11", "Already Matched Outfits", "Matched Outfits", R.drawable.img_onboarding_3, "Unisex"),
+
+        // Add female-specific items here:
+        ClothingItem("12", "Dress", "Shirts", R.drawable.img_onboarding_1, "Female"),
+        ClothingItem("13", "Skirt", "Bottoms", R.drawable.img_shorts, "Female")
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main_closet)
 
+        userGender = intent.getStringExtra("USER_GENDER") ?: "Male"
+
         rvClothingGrid = findViewById(R.id.rvClothingGrid)
         chipGroupCategories = findViewById(R.id.chipGroupCategories)
         fabAddClothing = findViewById(R.id.fabAddClothing)
 
-        // Default display to Shirts
-        val initialItems = allClothingItems.filter { it.category == "Shirts" }
-        adapter = ClothingAdapter(initialItems)
         rvClothingGrid.layoutManager = GridLayoutManager(this, 2)
+
+        val initialItems = getFilteredItems(currentCategory)
+        adapter = ClothingAdapter(initialItems)
         rvClothingGrid.adapter = adapter
 
-        // Filter chip listener
         chipGroupCategories.setOnCheckedStateChangeListener { _, checkedIds ->
             if (checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
 
             when (checkedIds.first()) {
                 R.id.chipShirts -> filterCategory("Shirts")
                 R.id.chipBottoms -> filterCategory("Bottoms")
-                R.id.chipShoes -> filterCategory("Shoes")
-                R.id.chipBoots -> filterCategory("Boots")
-                R.id.chipShorts -> filterCategory("Shorts")
-                R.id.chipHoodie -> filterCategory("Hoodie")
-                R.id.chipSweater -> filterCategory("Sweater")
-                R.id.chipJacket -> filterCategory("Jacket")
-                R.id.chipCoat -> filterCategory("Coat")
+                R.id.chipFootwear -> filterCategory("Footwear")
+                R.id.chipOuterwear -> filterCategory("Outerwear")
                 R.id.chipMatchedOutfits -> filterCategory("Matched Outfits")
             }
         }
@@ -67,7 +70,14 @@ class MainClosetActivity : AppCompatActivity() {
     }
 
     private fun filterCategory(category: String) {
-        val filtered = allClothingItems.filter { it.category.equals(category, ignoreCase = true) }
-        adapter.updateList(filtered)
+        currentCategory = category
+        adapter.updateList(getFilteredItems(category))
+    }
+
+    private fun getFilteredItems(category: String): List<ClothingItem> {
+        return allClothingItems.filter { item ->
+            item.category.equals(category, ignoreCase = true) &&
+                    (item.targetGender.equals(userGender, ignoreCase = true) || item.targetGender.equals("Unisex", ignoreCase = true))
+        }
     }
 }

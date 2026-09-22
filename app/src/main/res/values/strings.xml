@@ -1,3 +1,26 @@
 <resources>
     <string name="app_name">AI Closet App</string>
+
+    <string name="add_item_details">Add Item Details</string>
+    <string name="photo_preview_desc">Photo Preview</string>
+    <string name="item_name_label">Item Name</string>
+    <string name="item_name_hint">e.g., Blue Denim Jacket</string>
+    <string name="category_label">Category</string>
+    <string name="sub_category_label">Sub-Category</string>
+    <string name="save_to_wardrobe">Save to Wardrobe</string>
+    <string name="retake_photo">Retake Photo</string>
+    <string name="error_enter_item_name">Please enter an item name</string>
+
+    <string name="category_shirts">Shirts</string>
+    <string name="category_bottoms">Bottoms</string>
+    <string name="category_footwear">Footwear</string>
+    <string name="category_outerwear">Outerwear</string>
+    <string name="category_matched_outfits">Matched Outfits</string>
+    <string name="add_clothing_button">Add Clothing</string>
+
+    <string name="camera_cancelled">Camera cancelled</string>
+    <string name="camera_permission_required">Camera permission required to add clothing photos</string>
+    <string name="item_cancelled">Item cancelled</string>
+    <string name="saved_as_format">Saved as %1$s!</string>
+    <string name="saved_to_category_format">Saved to %1$s!</string>
 </resources>

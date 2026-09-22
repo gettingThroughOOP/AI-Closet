@@ -4,7 +4,8 @@ data class ClothingItem(
     val id: String,
     val name: String,
     val category: String,
-    val imageResId: Int,
-    val targetGender: String = "Unisex",
-    val pythonCategory: String = ""
+    val subCategory: String? = null,
+    val imageUri: String? = null,
+    val drawableResId: Int? = null,
+    val targetGender: String = "Unisex"
 )

@@ -1,6 +1,6 @@
 package com.example.aiclosetapp
 
-import com.example.aiclosetapp.R
+import android.net.Uri
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -11,10 +11,10 @@ import androidx.recyclerview.widget.RecyclerView
 class ClothingAdapter(private var items: List<ClothingItem>) :
     RecyclerView.Adapter<ClothingAdapter.ClothingViewHolder>() {
 
-    inner class ClothingViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-        val image: ImageView = view.findViewById(R.id.ivClothingImage)
-        val name: TextView = view.findViewById(R.id.tvClothingName)
-        val category: TextView = view.findViewById(R.id.tvClothingCategory)
+    class ClothingViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+        val name: TextView = itemView.findViewById(R.id.tvClothingName)
+        val category: TextView = itemView.findViewById(R.id.tvClothingCategory)
+        val image: ImageView = itemView.findViewById(R.id.ivClothingImage)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ClothingViewHolder {
@@ -27,7 +27,12 @@ class ClothingAdapter(private var items: List<ClothingItem>) :
         val item = items[position]
         holder.name.text = item.name
         holder.category.text = item.category
-        holder.image.setImageResource(item.imageResId)
+
+        if (!item.imageUri.isNullOrEmpty()) {
+            holder.image.setImageURI(Uri.parse(item.imageUri))
+        } else if (item.drawableResId != null) {
+            holder.image.setImageResource(item.drawableResId)
+        }
     }
 
     override fun getItemCount(): Int = items.size

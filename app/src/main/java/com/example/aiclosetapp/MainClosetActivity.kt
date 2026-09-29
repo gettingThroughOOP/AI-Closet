@@ -14,6 +14,9 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+import retrofit2.Call
+import retrofit2.Callback
+import retrofit2.Response
 import java.io.File
 
 class MainClosetActivity : AppCompatActivity() {
@@ -21,6 +24,7 @@ class MainClosetActivity : AppCompatActivity() {
     private lateinit var rvClothingGrid: RecyclerView
     private lateinit var chipGroupCategories: ChipGroup
     private lateinit var fabAddClothing: ExtendedFloatingActionButton
+    private lateinit var fabRecommendOutfit: ExtendedFloatingActionButton
     private lateinit var adapter: ClothingAdapter
 
     private var userGender: String = "Male"
@@ -28,129 +32,510 @@ class MainClosetActivity : AppCompatActivity() {
 
     private var imageUri: Uri? = null
 
-    private val userClothingList = mutableListOf<ClothingItem>()
+    private val userClothingList =
+        mutableListOf<ClothingItem>()
 
-    private val addClothingDetailsLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == RESULT_OK && result.data != null) {
-            val name = result.data?.getStringExtra("EXTRA_NAME") ?: "New Clothing"
-            val category = result.data?.getStringExtra("EXTRA_CATEGORY") ?: "Shirts"
-            val subCategory = result.data?.getStringExtra("EXTRA_SUB_CATEGORY") ?: "t-shirt"
-            val uriStr = result.data?.getStringExtra("EXTRA_IMAGE_URI")
+    // ---------------------------------------------------------
+    // ADD CLOTHING RESULT
+    // ---------------------------------------------------------
 
-            val newItem = ClothingItem(
-                id = System.currentTimeMillis().toString(),
-                name = name,
-                category = category,
-                subCategory = subCategory,
-                imageUri = uriStr
+    private val addClothingDetailsLauncher =
+        registerForActivityResult(
+            ActivityResultContracts.StartActivityForResult()
+        ) { result ->
+
+            if (
+                result.resultCode == RESULT_OK &&
+                result.data != null
+            ) {
+
+                val backendCategory =
+                    result.data
+                        ?.getStringExtra(
+                            "EXTRA_CATEGORY"
+                        )
+                        ?: "top"
+
+                val displayCategory =
+                    when (
+                        backendCategory.lowercase()
+                    ) {
+
+                        "top" ->
+                            "Shirts"
+
+                        "bottom" ->
+                            "Bottoms"
+
+                        "footwear" ->
+                            "Footwear"
+
+                        "outerwear" ->
+                            "Outerwear"
+
+                        else ->
+                            "Shirts"
+                    }
+
+                currentCategory =
+                    displayCategory
+
+                when (displayCategory) {
+
+                    "Shirts" ->
+                        chipGroupCategories
+                            .check(
+                                R.id.chipShirts
+                            )
+
+                    "Bottoms" ->
+                        chipGroupCategories
+                            .check(
+                                R.id.chipBottoms
+                            )
+
+                    "Footwear" ->
+                        chipGroupCategories
+                            .check(
+                                R.id.chipFootwear
+                            )
+
+                    "Outerwear" ->
+                        chipGroupCategories
+                            .check(
+                                R.id.chipOuterwear
+                            )
+                }
+
+                // Reload the actual saved data
+                // directly from the backend database
+                loadClothingFromBackend()
+
+                Toast.makeText(
+                    this,
+                    "Clothing saved!",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+
+    // ---------------------------------------------------------
+    // CAMERA RESULT
+    // ---------------------------------------------------------
+
+    private val takePictureLauncher =
+        registerForActivityResult(
+            ActivityResultContracts.TakePicture()
+        ) { success: Boolean ->
+
+            if (
+                success &&
+                imageUri != null
+            ) {
+
+                val intent =
+                    Intent(
+                        this,
+                        AddClothingActivity::class.java
+                    ).apply {
+
+                        putExtra(
+                            "EXTRA_IMAGE_URI",
+                            imageUri.toString()
+                        )
+                    }
+
+                addClothingDetailsLauncher
+                    .launch(intent)
+
+            } else {
+
+                Toast.makeText(
+                    this,
+                    "Camera cancelled",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+
+    // ---------------------------------------------------------
+    // CAMERA PERMISSION
+    // ---------------------------------------------------------
+
+    private val requestPermissionLauncher =
+        registerForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { isGranted: Boolean ->
+
+            if (isGranted) {
+
+                dispatchTakePictureIntent()
+
+            } else {
+
+                Toast.makeText(
+                    this,
+                    "Camera permission required to add clothing photos",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+
+    // ---------------------------------------------------------
+    // ON CREATE
+    // ---------------------------------------------------------
+
+    override fun onCreate(
+        savedInstanceState: Bundle?
+    ) {
+
+        super.onCreate(savedInstanceState)
+
+        setContentView(
+            R.layout.activity_main_closet
+        )
+
+        userGender =
+            intent.getStringExtra(
+                "USER_GENDER"
+            ) ?: "Male"
+
+        rvClothingGrid =
+            findViewById(
+                R.id.rvClothingGrid
             )
 
-            userClothingList.add(newItem)
+        chipGroupCategories =
+            findViewById(
+                R.id.chipGroupCategories
+            )
 
-            when (category.lowercase()) {
-                "shirts" -> chipGroupCategories.check(R.id.chipShirts)
-                "bottoms" -> chipGroupCategories.check(R.id.chipBottoms)
-                "footwear" -> chipGroupCategories.check(R.id.chipFootwear)
-                "outerwear" -> chipGroupCategories.check(R.id.chipOuterwear)
+        fabAddClothing =
+            findViewById(
+                R.id.fabAddClothing
+            )
+
+        fabRecommendOutfit =
+            findViewById(
+                R.id.fabRecommendOutfit
+            )
+
+        // -----------------------------------------------------
+        // RECYCLER VIEW
+        // -----------------------------------------------------
+
+        rvClothingGrid.layoutManager =
+            GridLayoutManager(
+                this,
+                2
+            )
+
+        adapter =
+            ClothingAdapter(
+                getFilteredItems(
+                    currentCategory
+                )
+            )
+
+        rvClothingGrid.adapter =
+            adapter
+
+        // -----------------------------------------------------
+        // CATEGORY CHIPS
+        // -----------------------------------------------------
+
+        chipGroupCategories
+            .setOnCheckedStateChangeListener {
+                    _,
+                    checkedIds ->
+
+                if (
+                    checkedIds.isEmpty()
+                ) {
+
+                    return@setOnCheckedStateChangeListener
+                }
+
+                when (
+                    checkedIds.first()
+                ) {
+
+                    R.id.chipShirts ->
+                        filterCategory(
+                            "Shirts"
+                        )
+
+                    R.id.chipBottoms ->
+                        filterCategory(
+                            "Bottoms"
+                        )
+
+                    R.id.chipFootwear ->
+                        filterCategory(
+                            "Footwear"
+                        )
+
+                    R.id.chipOuterwear ->
+                        filterCategory(
+                            "Outerwear"
+                        )
+
+                    R.id.chipMatchedOutfits ->
+                        filterCategory(
+                            "Matched Outfits"
+                        )
+                }
             }
 
-            filterCategory(category)
-            Toast.makeText(this, "Saved as $subCategory!", Toast.LENGTH_SHORT).show()
-        }
-    }
+        // -----------------------------------------------------
+        // ADD CLOTHING BUTTON
+        // -----------------------------------------------------
 
-    // Camera Photo Launcher
-    private val takePictureLauncher = registerForActivityResult(
-        ActivityResultContracts.TakePicture()
-    ) { success: Boolean ->
-        if (success && imageUri != null) {
-            val intent = Intent(this, AddClothingActivity::class.java).apply {
-                putExtra("EXTRA_IMAGE_URI", imageUri.toString())
+        fabAddClothing
+            .setOnClickListener {
+
+                checkPermissionAndLaunchCamera()
             }
-            addClothingDetailsLauncher.launch(intent)
-        } else {
-            Toast.makeText(this, "Camera cancelled", Toast.LENGTH_SHORT).show()
-        }
-    }
 
-    private val requestPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { isGranted: Boolean ->
-        if (isGranted) {
-            dispatchTakePictureIntent()
-        } else {
-            Toast.makeText(this, "Camera permission required to add clothing photos", Toast.LENGTH_SHORT).show()
-        }
-    }
+        // -----------------------------------------------------
+        // RECOMMENDATION BUTTON
+        // -----------------------------------------------------
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main_closet)
+        fabRecommendOutfit
+            .setOnClickListener {
 
-        userGender = intent.getStringExtra("USER_GENDER") ?: "Male"
+                val intent =
+                    Intent(
+                        this,
+                        RecommendationActivity::class.java
+                    )
 
-        rvClothingGrid = findViewById(R.id.rvClothingGrid)
-        chipGroupCategories = findViewById(R.id.chipGroupCategories)
-        fabAddClothing = findViewById(R.id.fabAddClothing)
-
-        rvClothingGrid.layoutManager = GridLayoutManager(this, 2)
-
-        adapter = ClothingAdapter(getFilteredItems(currentCategory))
-        rvClothingGrid.adapter = adapter
-
-        chipGroupCategories.setOnCheckedStateChangeListener { _, checkedIds ->
-            if (checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
-
-            when (checkedIds.first()) {
-                R.id.chipShirts -> filterCategory("Shirts")
-                R.id.chipBottoms -> filterCategory("Bottoms")
-                R.id.chipFootwear -> filterCategory("Footwear")
-                R.id.chipOuterwear -> filterCategory("Outerwear")
-                R.id.chipMatchedOutfits -> filterCategory("Matched Outfits")
+                startActivity(intent)
             }
-        }
 
-        fabAddClothing.setOnClickListener {
-            checkPermissionAndLaunchCamera()
-        }
+        // -----------------------------------------------------
+        // LOAD SAVED CLOTHING
+        // -----------------------------------------------------
+
+        loadClothingFromBackend()
     }
+
+    // ---------------------------------------------------------
+    // CAMERA PERMISSION CHECK
+    // ---------------------------------------------------------
 
     private fun checkPermissionAndLaunchCamera() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+
+        if (
+            ContextCompat
+                .checkSelfPermission(
+                    this,
+                    Manifest.permission.CAMERA
+                )
+            ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+
             dispatchTakePictureIntent()
+
         } else {
-            requestPermissionLauncher.launch(Manifest.permission.CAMERA)
+
+            requestPermissionLauncher
+                .launch(
+                    Manifest.permission.CAMERA
+                )
         }
     }
+
+    // ---------------------------------------------------------
+    // OPEN CAMERA
+    // ---------------------------------------------------------
 
     private fun dispatchTakePictureIntent() {
+
         try {
-            val storageDir = externalCacheDir ?: cacheDir
-            val photoFile = File.createTempFile("clothing_", ".jpg", storageDir)
 
-            imageUri = FileProvider.getUriForFile(
-                this,
-                "${packageName}.provider",
-                photoFile
-            )
+            val storageDir =
+                externalCacheDir
+                    ?: cacheDir
 
-            takePictureLauncher.launch(imageUri)
-        } catch (e: Exception) {
+            val photoFile =
+                File.createTempFile(
+                    "clothing_",
+                    ".jpg",
+                    storageDir
+                )
+
+            imageUri =
+                FileProvider
+                    .getUriForFile(
+                        this,
+                        "${packageName}.provider",
+                        photoFile
+                    )
+
+            takePictureLauncher
+                .launch(imageUri)
+
+        } catch (
+            e: Exception
+        ) {
+
             e.printStackTrace()
-            Toast.makeText(this, "Camera Error: ${e.javaClass.simpleName} - ${e.message}", Toast.LENGTH_LONG).show()
+
+            Toast.makeText(
+                this,
+                "Camera Error: ${e.javaClass.simpleName} - ${e.message}",
+                Toast.LENGTH_LONG
+            ).show()
         }
     }
 
-    private fun filterCategory(category: String) {
-        currentCategory = category
-        adapter.updateList(getFilteredItems(category))
+    // ---------------------------------------------------------
+    // FILTER CLOTHING BY CATEGORY
+    // ---------------------------------------------------------
+
+    private fun filterCategory(
+        category: String
+    ) {
+
+        currentCategory =
+            category
+
+        adapter.updateList(
+            getFilteredItems(
+                category
+            )
+        )
     }
 
-    private fun getFilteredItems(category: String): List<ClothingItem> {
-        return userClothingList.filter { item ->
-            item.category.equals(category, ignoreCase = true)
-        }
+    // ---------------------------------------------------------
+    // GET FILTERED ITEMS
+    // ---------------------------------------------------------
+
+    private fun getFilteredItems(
+        category: String
+    ): List<ClothingItem> {
+
+        return userClothingList
+            .filter { item ->
+
+                item.category.equals(
+                    category,
+                    ignoreCase = true
+                )
+            }
+    }
+
+    // ---------------------------------------------------------
+    // LOAD CLOTHING FROM BACKEND DATABASE
+    // ---------------------------------------------------------
+
+    private fun loadClothingFromBackend() {
+
+        RetrofitClient
+            .apiService
+            .getClothing()
+            .enqueue(
+                object :
+                    Callback<List<ClothingResponse>> {
+
+                    override fun onResponse(
+                        call:
+                        Call<List<ClothingResponse>>,
+                        response:
+                        Response<List<ClothingResponse>>
+                    ) {
+
+                        if (
+                            !response.isSuccessful
+                        ) {
+
+                            Toast.makeText(
+                                this@MainClosetActivity,
+                                "Failed to load clothing: ${response.code()}",
+                                Toast.LENGTH_LONG
+                            ).show()
+
+                            return
+                        }
+
+                        val backendItems =
+                            response.body()
+                                ?: emptyList()
+
+                        userClothingList.clear()
+
+                        backendItems
+                            .forEach { item ->
+
+                                val displayCategory =
+                                    when (
+                                        item.category.lowercase()
+                                    ) {
+
+                                        "top" ->
+                                            "Shirts"
+
+                                        "bottom" ->
+                                            "Bottoms"
+
+                                        "footwear" ->
+                                            "Footwear"
+
+                                        "outerwear" ->
+                                            "Outerwear"
+
+                                        else ->
+                                            "Shirts"
+                                    }
+
+                                val imageUrl =
+                                    "http://10.0.2.2:8000/${item.image_path}"
+
+                                userClothingList
+                                    .add(
+                                        ClothingItem(
+                                            id =
+                                                item.id.toString(),
+
+                                            name =
+                                                item.name
+                                                    ?.takeIf {
+                                                        it.isNotBlank()
+                                                    }
+                                                    ?: item.subcategory,
+
+                                            category =
+                                                displayCategory,
+
+                                            subCategory =
+                                                item.subcategory,
+
+                                            imageUri =
+                                                imageUrl
+                                        )
+                                    )
+                            }
+
+                        filterCategory(
+                            currentCategory
+                        )
+                    }
+
+                    override fun onFailure(
+                        call:
+                        Call<List<ClothingResponse>>,
+                        t: Throwable
+                    ) {
+
+                        Toast.makeText(
+                            this@MainClosetActivity,
+                            "Failed to load clothing: ${t.message}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            )
     }
 }

@@ -3,10 +3,17 @@ import os
 import base64
 import shutil
 import uuid
+import requests
+
 from enum import Enum
-from fastapi import FastAPI, UploadFile, File
+from fastapi import FastAPI, UploadFile, File, Form
 from openai import OpenAI
 from pydantic import BaseModel, Field
+
+from backend.weather import get_weather
+from backend.recommendation import recommend_outfit
+from backend.matching import classify_clothing
+from fastapi.staticfiles import StaticFiles
 
 # 1. Define the Data Contract
 class CategoryEnum(str, Enum):
@@ -16,6 +23,21 @@ class CategoryEnum(str, Enum):
     FOOTWEAR = "footwear"
     ACCESSORY = "accessory"
 
+class SubcategoryEnum(str, Enum):
+    T_SHIRT = "t-shirt"
+    SHIRT = "shirt"
+    HOODIE = "hoodie"
+    SWEATER = "sweater"
+    JACKET = "jacket"
+    COAT = "coat"
+    JEANS = "jeans"
+    PANTS = "pants"
+    SHORTS = "shorts"
+    SKIRT = "skirt"
+    DRESS = "dress"
+    SNEAKERS = "sneakers"
+    BOOTS = "boots"
+
 class FormalityEnum(str, Enum):
     CASUAL = "casual"
     SMART_CASUAL = "smart-casual"
@@ -23,7 +45,7 @@ class FormalityEnum(str, Enum):
 
 class ClothingItemData(BaseModel):
     category: CategoryEnum
-    subcategory: str = Field(description="Specific garment name, e.g., 'crewneck sweater'")
+    subcategory: SubcategoryEnum
     primary_color: str = Field(description="Dominant visible color")
     secondary_color: str | None = Field(default=None, description="Accent color if applicable")
     pattern: str = Field(description="'solid', 'striped', 'plaid', etc.")
@@ -33,99 +55,323 @@ class ClothingItemData(BaseModel):
 # 2. Initialize the Server App
 app = FastAPI(title="Wardrobe Backend API")
 
-# Ensure a folder exists to permanently store the uploaded images
+# Ensure the uploads folder exists first
 os.makedirs("uploads", exist_ok=True)
+
+# Serve uploaded images
+app.mount(
+    "/uploads",
+    StaticFiles(directory="uploads"),
+    name="uploads"
+)
+
+class RecommendationRequest(BaseModel):
+    latitude: float
+    longitude: float
+    event: str
+
+class GeocodeRequest(BaseModel):
+    city: str
 
 # 3. Database Setup (Runs immediately when the server boots)
 def init_db():
     conn = sqlite3.connect("wardrobe.db")
     cursor = conn.cursor()
     cursor.execute("""
-        CREATE TABLE IF NOT EXISTS clothing (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            image_path TEXT,
-            category TEXT,
-            subcategory TEXT,
-            primary_color TEXT,
-            secondary_color TEXT,
-            pattern TEXT,
-            formality TEXT,
-            seasons TEXT
-        )
-    """)
+    CREATE TABLE IF NOT EXISTS clothing (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        image_path TEXT,
+        category TEXT,
+        subcategory TEXT,
+        primary_color TEXT,
+        secondary_color TEXT,
+        pattern TEXT,
+        formality TEXT,
+        seasons TEXT,
+        name TEXT
+    )
+""")
     conn.commit()
     conn.close()
 
 init_db()
 
 # 4. OpenAI Extraction
-def analyze_image(image_path: str) -> ClothingItemData:
-    client = OpenAI()
-    with open(image_path, "rb") as image_file:
-        base64_image = base64.b64encode(image_file.read()).decode("utf-8")
-        
-    response = client.beta.chat.completions.parse(
-        model="gpt-4o-mini",
-        messages=[
-            {
-                "role": "user",
-                "content": [
-                    {"type": "text", "text": "Analyze this clothing item and extract its attributes."},
-                    {
-                        "type": "image_url",
-                        "image_url": {
-                            "url": f"data:image/jpeg;base64,{base64_image}",
-                            "detail": "low" 
-                        }
-                    }
-                ]
-            }
-        ],
-        response_format=ClothingItemData,
+# def analyze_image(image_path: str) -> ClothingItemData:
+#     client = OpenAI()
+#     with open(image_path, "rb") as image_file:
+#         base64_image = base64.b64encode(image_file.read()).decode("utf-8")
+#
+#     response = client.beta.chat.completions.parse(
+#         model="gpt-4o-mini",
+#         messages=[
+#             {
+#                 "role": "user",
+#                 "content": [
+#                     {"type": "text", "text": "Analyze this clothing item and extract its attributes."},
+#                     {
+#                         "type": "image_url",
+#                         "image_url": {
+#                             "url": f"data:image/jpeg;base64,{base64_image}",
+#                             "detail": "low"
+#                         }
+#                     }
+#                 ]
+#             }
+#         ],
+#         response_format=ClothingItemData,
+#     )
+#     return response.choices[0].message.parsed
+
+def analyze_image_local(image_path: str) -> ClothingItemData:
+    results = classify_clothing(image_path)
+    best_result = results[0]
+
+    subcategory = best_result["label"]
+
+    category_map = {
+        "t-shirt": "top",
+        "shirt": "top",
+        "sweater": "top",
+
+        "jacket": "outerwear",
+        "coat": "outerwear",
+        "hoodie": "outerwear",
+
+        "jeans": "bottom",
+        "pants": "bottom",
+        "shorts": "bottom",
+        "skirt": "bottom",
+
+        "dress": "top",
+
+        "sneakers": "footwear",
+        "boots": "footwear"
+    }
+
+    category = category_map[subcategory]
+
+    return ClothingItemData(
+        category=category,
+        subcategory=subcategory,
+        primary_color="unknown",
+        secondary_color=None,
+        pattern="unknown",
+        formality="casual",
+        season=["spring", "summer", "fall", "winter"]
     )
-    return response.choices[0].message.parsed
 
 # 5. Database Insert
-def save_to_db(image_path: str, data: ClothingItemData):
+def save_to_db(
+        image_path: str,
+        data: ClothingItemData,
+        name: str
+):
     conn = sqlite3.connect("wardrobe.db")
     cursor = conn.cursor()
+
     seasons_str = ",".join(data.season)
-    
+
     cursor.execute("""
         INSERT INTO clothing (
-            image_path, category, subcategory, primary_color, 
-            secondary_color, pattern, formality, seasons
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            image_path,
+            category,
+            subcategory,
+            primary_color,
+            secondary_color,
+            pattern,
+            formality,
+            seasons,
+            name
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
-        image_path, data.category.value, data.subcategory, 
-        data.primary_color, data.secondary_color, data.pattern, 
-        data.formality.value, seasons_str
+        image_path,
+        data.category.value,
+        data.subcategory.value,
+        data.primary_color,
+        data.secondary_color,
+        data.pattern,
+        data.formality.value,
+        seasons_str,
+        name
     ))
+
     conn.commit()
     conn.close()
 
-# 6. The API Endpoint (What the Android app talks to)
-@app.post("/upload-clothing/")
-async def upload_clothing(file: UploadFile = File(...)):
-    # Give the image a unique name so uploads don't overwrite each other
-    unique_filename = f"{uuid.uuid4()}_{file.filename}"
+# DB for clothes
+def get_closet():
+    conn = sqlite3.connect("wardrobe.db")
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT * FROM clothing")
+    rows = cursor.fetchall()
+
+    conn.close()
+
+    return [dict(row) for row in rows]
+
+
+@app.post("/analyze-clothing/")
+async def analyze_clothing(file: UploadFile = File(...)):
+
+    unique_filename = f"temp_{uuid.uuid4()}_{file.filename}"
     file_path = f"uploads/{unique_filename}"
-    
-    # Save the physical image to the server
+
     with open(file_path, "wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
-        
-    # Run the AI extraction
-    print(f"Analyzing incoming image with OpenAI...")
-    metadata = analyze_image(file_path)
-    
-    # Save the new row to SQLite
-    save_to_db(file_path, metadata)
-    
-    # Send a JSON success message back to the Android app
+
+    try:
+        metadata = analyze_image_local(file_path)
+
+        return {
+            "status": "success",
+            "extracted_metadata": metadata
+        }
+
+    finally:
+        if os.path.exists(file_path):
+            os.remove(file_path)
+# 6. The API Endpoint (What the Android app talks to)
+@app.post("/upload-clothing/")
+async def upload_clothing(
+        file: UploadFile = File(...),
+        name: str = Form(...),
+        category: str = Form(...),
+        subcategory: str = Form(...)
+):
+    unique_filename = f"{uuid.uuid4()}_{file.filename}"
+    file_path = f"uploads/{unique_filename}"
+
+    with open(file_path, "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+
+    metadata = ClothingItemData(
+        category=category,
+        subcategory=subcategory,
+        primary_color="unknown",
+        secondary_color=None,
+        pattern="unknown",
+        formality="casual",
+        season=["spring", "summer", "fall", "winter"]
+    )
+
+    save_to_db(
+        file_path,
+        metadata,
+        name
+    )
+
     return {
-        "status": "success", 
+        "status": "success",
         "message": "Clothing item added to wardrobe",
         "saved_path": file_path,
+        "name": name,
         "extracted_metadata": metadata
     }
+
+@app.post("/recommend/")
+def get_recommendation(request: RecommendationRequest):
+
+    weather = get_weather(
+        request.latitude,
+        request.longitude
+    )
+
+    closet = get_closet()
+
+    outfit = recommend_outfit(
+        weather,
+        closet,
+        request.event
+    )
+
+    return {
+        "weather": weather,
+        "event": request.event,
+        "outfit": outfit
+    }
+
+@app.post("/geocode/")
+def geocode_city(request: GeocodeRequest):
+
+    url = "https://geocoding-api.open-meteo.com/v1/search"
+
+    params = {
+        "name": request.city,
+        "count": 5,
+        "language": "en",
+        "format": "json"
+    }
+
+    response = requests.get(url, params=params)
+    response.raise_for_status()
+
+    data = response.json()
+
+    results = data.get("results", [])
+
+    if not results:
+        return {
+            "found": False,
+            "results": []
+        }
+
+    locations = []
+
+    for item in results:
+        locations.append({
+            "name": item.get("name"),
+            "state": item.get("admin1"),
+            "country": item.get("country"),
+            "latitude": item.get("latitude"),
+            "longitude": item.get("longitude")
+        })
+
+    return {
+        "found": True,
+        "results": locations
+    }
+
+@app.get("/clothing/")
+def get_clothing():
+    conn = sqlite3.connect("wardrobe.db")
+    cursor = conn.cursor()
+
+    cursor.execute("""
+    SELECT
+        id,
+        image_path,
+        category,
+        subcategory,
+        primary_color,
+        secondary_color,
+        pattern,
+        formality,
+        seasons,
+        name
+    FROM clothing
+    ORDER BY id DESC
+""")
+
+    rows = cursor.fetchall()
+    conn.close()
+
+    clothing_items = []
+
+    for row in rows:
+        clothing_items.append({
+            "id": row[0],
+            "image_path": row[1],
+            "category": row[2],
+            "subcategory": row[3],
+            "primary_color": row[4],
+            "secondary_color": row[5],
+            "pattern": row[6],
+            "formality": row[7],
+            "seasons": row[8],
+            "name": row[9]
+        })
+
+    return clothing_items

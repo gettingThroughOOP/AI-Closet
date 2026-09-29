@@ -13,3 +13,17 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Python cache
+__pycache__/
+backend/__pycache__/
+*.pyc
+
+# Local database
+wardrobe.db
+
+# Uploaded test images
+uploads/
+
+# Android Studio local device settings
+.idea/deviceManager.xml

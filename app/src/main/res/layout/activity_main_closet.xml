@@ -93,6 +93,18 @@
         tools:listitem="@layout/item_clothing" />
 
     <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+        android:id="@+id/fabRecommendOutfit"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|start"
+        android:layout_margin="24dp"
+        android:text="Recommend Outfit"
+        android:textColor="#121212"
+        app:backgroundTint="#FFD700"
+        app:icon="@android:drawable/ic_menu_view"
+        app:iconTint="#121212" />
+
+    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
         android:id="@+id/fabAddClothing"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

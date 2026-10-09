@@ -122,6 +122,27 @@ def event_score(item, event):
         ]:
             score += 2
 
+    elif event == "casual":
+
+        if subcategory in [
+            "t-shirt",
+            "shirt",
+            "hoodie",
+            "sweater",
+            "jeans",
+            "pants",
+            "shorts",
+            "skirt",
+            "sneakers"
+        ]:
+            score += 2
+
+        if subcategory in [
+            "coat",
+            "dress"
+        ]:
+            score -= 1
+
     elif event == "wedding":
 
         if subcategory in [
@@ -185,21 +206,92 @@ def event_score(item, event):
 
     return score
 
+# --------------------------------------------------
+# 3. Formality score
+# --------------------------------------------------
+
+def formality_score(item, event):
+
+    formality = item.get("formality", "casual").lower()
+    event = event.lower()
+
+    score = 0
+
+    if event == "wedding":
+
+        if formality == "formal":
+            score += 4
+
+        elif formality == "smart-casual":
+            score += 2
+
+        elif formality == "casual":
+            score -= 3
+
+    elif event == "school":
+
+        if formality == "casual":
+            score += 2
+
+        elif formality == "smart-casual":
+            score += 2
+
+        elif formality == "formal":
+            score -= 1
+    elif event == "casual":
+
+        if formality == "casual":
+            score += 3
+
+        elif formality == "smart-casual":
+            score += 1
+
+        elif formality == "formal":
+            score -= 2
+
+    elif event == "workout":
+
+        if formality == "casual":
+            score += 3
+
+        elif formality == "formal":
+            score -= 4
+
+    elif event == "beach":
+
+        if formality == "casual":
+            score += 3
+
+        elif formality == "formal":
+            score -= 4
+
+    elif event == "bonfire":
+
+        if formality == "casual":
+            score += 2
+
+        elif formality == "smart-casual":
+            score += 1
+
+        elif formality == "formal":
+            score -= 2
+
+    return score
 
 # --------------------------------------------------
-# 3. Total score
+# 4. Total score
 # --------------------------------------------------
 
 def calculate_score(item, weather, event):
 
     return (
-        weather_score(item, weather)
-        + event_score(item, event)
+            weather_score(item, weather)
+            + event_score(item, event)
+            + formality_score(item, event)
     )
 
-
 # --------------------------------------------------
-# 4. Select best item
+# 5. Select best item
 # --------------------------------------------------
 
 def select_best_item(items, weather, event):
@@ -218,7 +310,7 @@ def select_best_item(items, weather, event):
 
 
 # --------------------------------------------------
-# 5. Final outfit recommendation
+# 6. Final outfit recommendation
 # --------------------------------------------------
 
 def recommend_outfit(weather, closet, event):
@@ -259,7 +351,7 @@ def recommend_outfit(weather, closet, event):
 
 
 # --------------------------------------------------
-# 6. Analyze clothing images
+# 7. Analyze clothing images
 # --------------------------------------------------
 
 # def build_closet(image_paths):
@@ -284,7 +376,7 @@ def recommend_outfit(weather, closet, event):
 #
 #
 # # --------------------------------------------------
-# # 7. Main
+# # 8. Main
 # # --------------------------------------------------
 #
 # if __name__ == "__main__":

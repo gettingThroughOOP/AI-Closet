@@ -10,6 +10,7 @@ import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import java.util.Calendar
+import android.util.Patterns
 
 class SignUpActivity : AppCompatActivity() {
 
@@ -67,6 +68,7 @@ class SignUpActivity : AppCompatActivity() {
             tilPassword.error = null
             tilDob.error = null
             tilCity.error = null
+            tilState.error = null
             tilZip.error = null
             tilCountry.error = null
 
@@ -77,7 +79,7 @@ class SignUpActivity : AppCompatActivity() {
             val city = etCity?.text?.toString()?.trim().orEmpty()
             val state = etState?.text?.toString()?.trim().orEmpty()
             val zip = etZip?.text?.toString()?.trim().orEmpty()
-            val country = etState?.text?.toString()?.trim().orEmpty()
+            val country = etCountry?.text?.toString()?.trim().orEmpty()
 
             val selectedGender = when (toggleGroupGender.checkedButtonId) {
                 R.id.btnMale -> "Male"
@@ -94,12 +96,20 @@ class SignUpActivity : AppCompatActivity() {
                     tilEmail.error = "Please enter your email address"
                     etEmail?.requestFocus()
                 }
+                !Patterns.EMAIL_ADDRESS.matcher(email).matches() -> {
+                    tilEmail.error = "Please enter a valid email address"
+                    etEmail?.requestFocus()
+                }
                 password.isEmpty() -> {
                     tilPassword.error = "Please enter a password"
                     etPassword?.requestFocus()
                 }
-                password.length < 6 -> {
-                    tilPassword.error = "Password must be at least 6 characters"
+                password.length < 8 -> {
+                    tilPassword.error = "Password must be at least 8 characters"
+                    etPassword?.requestFocus()
+                }
+                !password.any { it.isLetter() } || !password.any { it.isDigit() } -> {
+                    tilPassword.error = "Password must contain letters and numbers"
                     etPassword?.requestFocus()
                 }
                 dob.isEmpty() -> {
@@ -115,7 +125,7 @@ class SignUpActivity : AppCompatActivity() {
                 }
                 state.isEmpty() -> {
                     tilState.error = "Please enter your current State"
-                    etCountry?.requestFocus()
+                    etState?.requestFocus()
                 }
                 zip.isEmpty() ||  zip.length < 5 -> {
                     tilZip.error = "Please enter your current Zip Code"

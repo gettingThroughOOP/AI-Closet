@@ -123,6 +123,32 @@ init_db()
 #     )
 #     return response.choices[0].message.parsed
 
+def get_formality(subcategory: str) -> str:
+
+    formality_map = {
+        "t-shirt": "casual",
+        "shirt": "smart-casual",
+        "hoodie": "casual",
+        "sweater": "smart-casual",
+        "jacket": "smart-casual",
+        "coat": "formal",
+
+        "jeans": "casual",
+        "pants": "smart-casual",
+        "shorts": "casual",
+        "skirt": "smart-casual",
+
+        "dress": "formal",
+
+        "sneakers": "casual",
+        "boots": "smart-casual"
+    }
+
+    return formality_map.get(
+        subcategory.lower(),
+        "casual"
+    )
+
 def analyze_image_local(image_path: str) -> ClothingItemData:
     results = classify_clothing(image_path)
     best_result = results[0]
@@ -157,7 +183,7 @@ def analyze_image_local(image_path: str) -> ClothingItemData:
         primary_color="unknown",
         secondary_color=None,
         pattern="unknown",
-        formality="casual",
+        formality=get_formality(subcategory),
         season=["spring", "summer", "fall", "winter"]
     )
 
@@ -253,7 +279,7 @@ async def upload_clothing(
         primary_color="unknown",
         secondary_color=None,
         pattern="unknown",
-        formality="casual",
+        formality=get_formality(subcategory),
         season=["spring", "summer", "fall", "winter"]
     )
 

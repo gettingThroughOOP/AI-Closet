@@ -8,6 +8,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
+import android.util.Patterns
 
 class LoginActivity : AppCompatActivity() {
 
@@ -37,12 +38,30 @@ class LoginActivity : AppCompatActivity() {
                     tilEmail.error = "Please enter your email address"
                     etEmail?.requestFocus()
                 }
+
+                !Patterns.EMAIL_ADDRESS.matcher(email).matches() -> {
+                    tilEmail.error = "Please enter a valid email address"
+                    etEmail?.requestFocus()
+                }
+
                 password.isEmpty() -> {
                     tilPassword.error = "Please enter your password"
                     etPassword?.requestFocus()
                 }
+
+                password.length < 8 -> {
+                    tilPassword.error = "Password must be at least 8 characters"
+                    etPassword?.requestFocus()
+                }
+
+                !password.any { it.isLetter() } || !password.any { it.isDigit() } -> {
+                    tilPassword.error = "Password must contain letters and numbers"
+                    etPassword?.requestFocus()
+                }
+
                 else -> {
                     Toast.makeText(this, "Login successful", Toast.LENGTH_SHORT).show()
+
                     val intent = Intent(this, MainClosetActivity::class.java)
                     startActivity(intent)
                     finish()

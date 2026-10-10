@@ -173,103 +173,11 @@
 
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/tilCity"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="6dp"
-            android:hint="City"
-            android:textColorHint="#A0A0A0"
-            app:boxStrokeColor="#D4AF37"
-            app:hintTextColor="#D4AF37"
-            app:layout_constraintEnd_toStartOf="@+id/tilState"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/toggleGroupGender">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/etCity"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="textPostalAddress"
-                android:textColor="#FFFFFF" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/tilState"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:layout_marginTop="12dp"
-            android:hint="State"
-            android:textColorHint="#A0A0A0"
-            app:boxStrokeColor="#D4AF37"
-            app:hintTextColor="#D4AF37"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toEndOf="@+id/tilCity"
-            app:layout_constraintTop_toBottomOf="@+id/toggleGroupGender">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/etState"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="textPostalAddress"
-                android:textColor="#FFFFFF" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/tilZip"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="6dp"
-            android:hint="Zip Code"
-            android:textColorHint="#A0A0A0"
-            app:boxStrokeColor="#D4AF37"
-            app:hintTextColor="#D4AF37"
-            app:layout_constraintEnd_toStartOf="@+id/tilCountry"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/tilCity">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/etZip"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="number"
-                android:textColor="#FFFFFF" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/tilCountry"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:layout_marginTop="12dp"
-            android:hint="Country"
-            android:textColorHint="#A0A0A0"
-            app:boxStrokeColor="#D4AF37"
-            app:hintTextColor="#D4AF37"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toEndOf="@+id/tilZip"
-            app:layout_constraintTop_toBottomOf="@+id/tilCity">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/etCountry"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="textPostalAddress"
-                android:textColor="#FFFFFF" />
-        </com.google.android.material.textfield.TextInputLayout>
-
         <Button
             android:id="@+id/btnSubmitSignUp"
             android:layout_width="0dp"
             android:layout_height="56dp"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="32dp"
             android:layout_marginBottom="20dp"
             android:backgroundTint="#D4AF37"
             android:fontFamily="sans-serif-medium"
@@ -279,7 +187,7 @@
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/tilZip" />
+            app:layout_constraintTop_toBottomOf="@+id/toggleGroupGender" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </ScrollView>

@@ -17,7 +17,8 @@
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
             app:title="My Wardrobe"
-            app:titleTextColor="#FFD700" />
+            app:titleTextColor="#FFD700"
+            app:menu="@menu/menu_main_closet" />
 
         <HorizontalScrollView
             android:layout_width="match_parent"

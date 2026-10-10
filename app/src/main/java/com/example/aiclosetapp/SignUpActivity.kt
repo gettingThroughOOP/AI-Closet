@@ -22,21 +22,11 @@ class SignUpActivity : AppCompatActivity() {
         val tilEmail = findViewById<TextInputLayout>(R.id.tilSignUpEmail)
         val tilPassword = findViewById<TextInputLayout>(R.id.tilSignUpPassword)
         val tilDob = findViewById<TextInputLayout>(R.id.tilDob)
-        val tilCity = findViewById<TextInputLayout>(R.id.tilCity)
-        val tilState = findViewById<TextInputLayout>(R.id.tilState)
-        val tilZip = findViewById<TextInputLayout>(R.id.tilZip)
-        val tilCountry = findViewById<TextInputLayout>(R.id.tilCountry)
-
-
 
         val etFullName = findViewById<TextInputEditText>(R.id.etFullName)
         val etEmail = findViewById<TextInputEditText>(R.id.etSignUpEmail)
         val etPassword = findViewById<TextInputEditText>(R.id.etSignUpPassword)
         val etDob = findViewById<TextInputEditText>(R.id.etDob)
-        val etCity = findViewById<TextInputEditText>(R.id.etCity)
-        val etState = findViewById<TextInputEditText>(R.id.etState)
-        val etZip = findViewById<TextInputEditText>(R.id.etZip)
-        val etCountry = findViewById<TextInputEditText>(R.id.etCountry)
 
 
         val toggleGroupGender = findViewById<MaterialButtonToggleGroup>(R.id.toggleGroupGender)
@@ -67,19 +57,11 @@ class SignUpActivity : AppCompatActivity() {
             tilEmail.error = null
             tilPassword.error = null
             tilDob.error = null
-            tilCity.error = null
-            tilState.error = null
-            tilZip.error = null
-            tilCountry.error = null
 
             val name = etFullName?.text?.toString()?.trim().orEmpty()
             val email = etEmail?.text?.toString()?.trim().orEmpty()
             val password = etPassword?.text?.toString()?.trim().orEmpty()
             val dob = etDob?.text?.toString()?.trim().orEmpty()
-            val city = etCity?.text?.toString()?.trim().orEmpty()
-            val state = etState?.text?.toString()?.trim().orEmpty()
-            val zip = etZip?.text?.toString()?.trim().orEmpty()
-            val country = etCountry?.text?.toString()?.trim().orEmpty()
 
             val selectedGender = when (toggleGroupGender.checkedButtonId) {
                 R.id.btnMale -> "Male"
@@ -119,30 +101,10 @@ class SignUpActivity : AppCompatActivity() {
                 selectedGender.isEmpty() -> {
                     Toast.makeText(this, "Please select a gender", Toast.LENGTH_SHORT).show()
                 }
-                city.isEmpty() -> {
-                    tilCity.error = "Please enter your current city"
-                    etCity?.requestFocus()
-                }
-                state.isEmpty() -> {
-                    tilState.error = "Please enter your current State"
-                    etState?.requestFocus()
-                }
-                zip.isEmpty() ||  zip.length < 5 -> {
-                    tilZip.error = "Please enter your current Zip Code"
-                    etZip?.requestFocus()
-                }
-                country.isEmpty() -> {
-                    tilCountry.error = "Please enter your current Country"
-                    etCountry?.requestFocus()
-                }
                 else -> {
                     val intent = Intent(this, OnboardingActivity::class.java).apply {
                         putExtra("USER_GENDER", selectedGender)
                         putExtra("USER_DOB", dob)
-                        putExtra("USER_CITY", city)
-                        putExtra("USER_STATE", state)
-                        putExtra("USER_ZIP", zip)
-                        putExtra("USER_COUNTRY", country)
                     }
                     startActivity(intent)
                     finish()

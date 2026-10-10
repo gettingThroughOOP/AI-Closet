@@ -401,3 +401,23 @@ def get_clothing():
         })
 
     return clothing_items
+
+"Function for Deleting Clothing in the Wardrobe"
+@app.delete("/clothing/{item_id}")
+def delete_clothing(item_id: int):
+    conn = sqlite3.connect("wardrobe.db")
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT image_path FROM clothing WHERE id = ?", (item_id,))
+    row = cursor.fetchone()
+
+    if row and row[0]:
+        file_path = row[0]
+        if os.path.exists(file_path):
+            os.remove(file_path)
+
+    cursor.execute("DELETE FROM clothing WHERE id = ?", (item_id,))
+    conn.commit()
+    conn.close()
+
+    return {"status": "success", "message": f"Item {item_id} deleted"}

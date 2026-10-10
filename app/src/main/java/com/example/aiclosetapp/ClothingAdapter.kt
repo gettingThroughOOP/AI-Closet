@@ -8,9 +8,11 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
+import android.widget.ImageButton
 
 class ClothingAdapter(
-    private var items: List<ClothingItem>
+    private var items: List<ClothingItem>,
+    private val onDeleteClick: (ClothingItem) -> Unit
 ) : RecyclerView.Adapter<ClothingAdapter.ClothingViewHolder>() {
 
     class ClothingViewHolder(
@@ -25,6 +27,9 @@ class ClothingAdapter(
 
         val image: ImageView =
             itemView.findViewById(R.id.ivClothingImage)
+
+        val btnDelete: ImageButton =
+            itemView.findViewById(R.id.btnDelete)
     }
 
     override fun onCreateViewHolder(
@@ -47,7 +52,6 @@ class ClothingAdapter(
         holder: ClothingViewHolder,
         position: Int
     ) {
-
         val item = items[position]
 
         holder.name.text = item.name
@@ -56,28 +60,35 @@ class ClothingAdapter(
         val imageUri = item.imageUri
 
         if (!imageUri.isNullOrEmpty()) {
+            val fullImageUrl = when {
+                imageUri.startsWith("http://") || imageUri.startsWith("https://") -> {
+                    imageUri
+                }
+                imageUri.startsWith("/") -> {
+                    // If backend returns a relative path starting with '/' (e.g., /images/abc.jpg)
+                    "http://192.168.1.159:8000$imageUri"
+                }
+                else -> {
+                    // If backend returns a relative path without leading slash
+                    "http://192.168.1.159:8000/$imageUri"
+                }
+            }
 
-            if (
-                imageUri.startsWith("http://") ||
-                imageUri.startsWith("https://")
-            ) {
-
-                // Load image from backend server
-                holder.image.load(imageUri)
-
-            } else {
-
-                // Load local camera/content URI
-                holder.image.setImageURI(
-                    Uri.parse(imageUri)
-                )
+            // Load via Coil
+            holder.image.load(fullImageUrl) {
+                // Optional: Add a placeholder or error image while loading
+                // placeholder(R.drawable.placeholder_image)
+                // error(R.drawable.error_image)
             }
 
         } else if (item.drawableResId != null) {
-
             holder.image.setImageResource(
                 item.drawableResId
             )
+        }
+
+        holder.btnDelete.setOnClickListener {
+            onDeleteClick(item)
         }
     }
 

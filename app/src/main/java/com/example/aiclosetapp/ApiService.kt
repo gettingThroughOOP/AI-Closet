@@ -8,6 +8,8 @@ import okhttp3.RequestBody
 import retrofit2.http.Multipart
 import retrofit2.http.Part
 import retrofit2.http.GET
+import retrofit2.http.DELETE // Added for delete clothing feature
+import retrofit2.http.Path // Added for delete clothing feature
 
 data class RecommendationRequest(
     val latitude: Double,
@@ -117,4 +119,10 @@ interface ApiService {
     fun geocodeCity(
         @Body request: GeocodeRequest
     ): Call<GeocodeResponse>
+
+    // Used to Delete Clothing Id
+    @DELETE("clothing/{id}")
+    fun deleteClothing(
+        @Path("id") itemId: Int
+    ): Call<Void>
 }

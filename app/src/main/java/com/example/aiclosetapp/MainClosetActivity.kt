@@ -18,6 +18,7 @@ import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
 import java.io.File
+import androidx.appcompat.app.AlertDialog
 
 class MainClosetActivity : AppCompatActivity() {
 
@@ -230,12 +231,19 @@ class MainClosetActivity : AppCompatActivity() {
                 2
             )
 
-        adapter =
-            ClothingAdapter(
-                getFilteredItems(
-                    currentCategory
-                )
-            )
+        adapter = ClothingAdapter(
+            items = getFilteredItems(currentCategory),
+            onDeleteClick = { item ->
+                AlertDialog.Builder(this)
+                    .setTitle("Delete Clothing")
+                    .setMessage("Are you sure you want to delete this item? Click Yes to Delete or Click No to Cancel")
+                    .setPositiveButton("Yes") { _, _ ->
+                        performDelete(item.id.toInt())
+                    }
+                    .setNegativeButton("No", null)
+                    .show()
+            }
+        )
 
         rvClothingGrid.adapter =
             adapter
@@ -318,7 +326,19 @@ class MainClosetActivity : AppCompatActivity() {
         // -----------------------------------------------------
 
         loadClothingFromBackend()
-    }
+
+        val toolbar = findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.toolbar)
+        toolbar.setOnMenuItemClickListener { menuItem ->
+            when (menuItem.itemId) {
+                R.id.action_settings -> {
+                    val intent = Intent(this, SettingsActivity::class.java)
+                    startActivity(intent)
+                    true
+                }
+                else -> false
+            }
+        }
+    } // <-- End of onCreate
 
     // ---------------------------------------------------------
     // CAMERA PERMISSION CHECK
@@ -489,9 +509,8 @@ class MainClosetActivity : AppCompatActivity() {
                                         else ->
                                             "Shirts"
                                     }
-
-                                val imageUrl =
-                                    "http://10.0.2.2:8000/${item.image_path}"
+                                val fileName = item.image_path?.substringAfterLast("/") ?: ""
+                                val imageUrl = "http://192.168.1.159:8000/uploads/$fileName"
 
                                 userClothingList
                                     .add(
@@ -538,4 +557,46 @@ class MainClosetActivity : AppCompatActivity() {
                 }
             )
     }
+    private fun performDelete(itemId: Int) {
+        RetrofitClient
+            .apiService
+            .deleteClothing(itemId)
+            .enqueue(
+                object : Callback<Void> {
+                    override fun onResponse(
+                        call: Call<Void>,
+                        response: Response<Void>
+                    ) {
+                        if (response.isSuccessful) {
+                            Toast.makeText(
+                                this@MainClosetActivity,
+                                "Item deleted successfully",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                            loadClothingFromBackend()
+                        } else {
+                            Toast.makeText(
+                                this@MainClosetActivity,
+                                "Failed to delete item: ${response.code()}",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+
+                    override fun onFailure(
+                        call: Call<Void>,
+                        t: Throwable
+                    ) {
+                        Toast.makeText(
+                            this@MainClosetActivity,
+                            "Error: ${t.message}",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            )
+
+    }
+
+
 }

@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from backend.weather import get_weather
 from backend.recommendation import recommend_outfit
-from backend.matching import classify_clothing
+from backend.matching import analyze_clothing as classify_clothing_image
 from fastapi.staticfiles import StaticFiles
 
 # 1. Define the Data Contract
@@ -46,12 +46,19 @@ class FormalityEnum(str, Enum):
 class ClothingItemData(BaseModel):
     category: CategoryEnum
     subcategory: SubcategoryEnum
-    primary_color: str = Field(description="Dominant visible color")
-    secondary_color: str | None = Field(default=None, description="Accent color if applicable")
-    pattern: str = Field(description="'solid', 'striped', 'plaid', etc.")
-    formality: FormalityEnum
-    season: list[str] = Field(description="Applicable seasons: ['spring', 'summer', 'fall', 'winter']")
 
+    primary_color: str = "unknown"
+    secondary_color: str | None = None
+
+    style: str = "unknown"
+    pattern: str = "unknown"
+    sleeve_length: str = "none"
+
+    formality: FormalityEnum
+
+    season: list[str] = Field(
+        default_factory=lambda: ["spring", "summer", "fall", "winter"]
+    )
 # 2. Initialize the Server App
 app = FastAPI(title="Wardrobe Backend API")
 
@@ -77,20 +84,39 @@ class GeocodeRequest(BaseModel):
 def init_db():
     conn = sqlite3.connect("wardrobe.db")
     cursor = conn.cursor()
+
     cursor.execute("""
-    CREATE TABLE IF NOT EXISTS clothing (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        image_path TEXT,
-        category TEXT,
-        subcategory TEXT,
-        primary_color TEXT,
-        secondary_color TEXT,
-        pattern TEXT,
-        formality TEXT,
-        seasons TEXT,
-        name TEXT
-    )
-""")
+        CREATE TABLE IF NOT EXISTS clothing (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            image_path TEXT,
+            category TEXT,
+            subcategory TEXT,
+            primary_color TEXT,
+            secondary_color TEXT,
+            pattern TEXT,
+            formality TEXT,
+            seasons TEXT,
+            name TEXT,
+            style TEXT DEFAULT 'unknown',
+            sleeve_length TEXT DEFAULT 'none'
+        )
+    """)
+
+    cursor.execute("PRAGMA table_info(clothing)")
+    existing_columns = {
+        row[1] for row in cursor.fetchall()
+    }
+
+    if "style" not in existing_columns:
+        cursor.execute(
+            "ALTER TABLE clothing ADD COLUMN style TEXT DEFAULT 'unknown'"
+        )
+
+    if "sleeve_length" not in existing_columns:
+        cursor.execute(
+            "ALTER TABLE clothing ADD COLUMN sleeve_length TEXT DEFAULT 'none'"
+        )
+
     conn.commit()
     conn.close()
 
@@ -150,41 +176,28 @@ def get_formality(subcategory: str) -> str:
     )
 
 def analyze_image_local(image_path: str) -> ClothingItemData:
-    results = classify_clothing(image_path)
-    best_result = results[0]
 
-    subcategory = best_result["label"]
+    result = classify_clothing_image(image_path)
 
-    category_map = {
-        "t-shirt": "top",
-        "shirt": "top",
-        "sweater": "top",
+    category = result["category"]
 
-        "jacket": "outerwear",
-        "coat": "outerwear",
-        "hoodie": "outerwear",
+    # Match existing database categories
+    if result["subcategory"] in ["jacket", "coat", "hoodie"]:
+        category = "outerwear"
 
-        "jeans": "bottom",
-        "pants": "bottom",
-        "shorts": "bottom",
-        "skirt": "bottom",
-
-        "dress": "top",
-
-        "sneakers": "footwear",
-        "boots": "footwear"
-    }
-
-    category = category_map[subcategory]
+    elif result["subcategory"] == "dress":
+        category = "top"
 
     return ClothingItemData(
         category=category,
-        subcategory=subcategory,
-        primary_color="unknown",
-        secondary_color=None,
-        pattern="unknown",
-        formality=get_formality(subcategory),
-        season=["spring", "summer", "fall", "winter"]
+        subcategory=result["subcategory"],
+        primary_color=result["color"],
+        secondary_color=result["secondary_color"],
+        style=result["style"],
+        pattern=result["pattern"],
+        sleeve_length=result["sleeve_length"],
+        formality=result["formality"],
+        season=result["season"]
     )
 
 # 5. Database Insert
@@ -208,8 +221,10 @@ def save_to_db(
             pattern,
             formality,
             seasons,
-            name
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            name,
+            style,
+            sleeve_length
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
         image_path,
         data.category.value,
@@ -219,7 +234,9 @@ def save_to_db(
         data.pattern,
         data.formality.value,
         seasons_str,
-        name
+        name,
+        data.style,
+        data.sleeve_length
     ))
 
     conn.commit()
@@ -270,24 +287,30 @@ async def upload_clothing(
     unique_filename = f"{uuid.uuid4()}_{file.filename}"
     file_path = f"uploads/{unique_filename}"
 
+    # Save uploaded image
     with open(file_path, "wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
 
-    metadata = ClothingItemData(
-        category=category,
-        subcategory=subcategory,
-        primary_color="unknown",
-        secondary_color=None,
-        pattern="unknown",
-        formality=get_formality(subcategory),
-        season=["spring", "summer", "fall", "winter"]
-    )
+    try:
+        # Analyze clothing using CLIP
+        metadata = analyze_image_local(file_path)
 
-    save_to_db(
-        file_path,
-        metadata,
-        name
-    )
+        # Keep the category and subcategory selected by the user
+        metadata.category = CategoryEnum(category)
+        metadata.subcategory = SubcategoryEnum(subcategory)
+
+        # Save clothing information to database
+        save_to_db(
+            file_path,
+            metadata,
+            name
+        )
+
+    except Exception:
+        # Remove uploaded image if analysis or saving fails
+        if os.path.exists(file_path):
+            os.remove(file_path)
+        raise
 
     return {
         "status": "success",
@@ -362,45 +385,23 @@ def geocode_city(request: GeocodeRequest):
 
 @app.get("/clothing/")
 def get_clothing():
+
     conn = sqlite3.connect("wardrobe.db")
+    conn.row_factory = sqlite3.Row
+
     cursor = conn.cursor()
 
     cursor.execute("""
-    SELECT
-        id,
-        image_path,
-        category,
-        subcategory,
-        primary_color,
-        secondary_color,
-        pattern,
-        formality,
-        seasons,
-        name
-    FROM clothing
-    ORDER BY id DESC
-""")
+        SELECT *
+        FROM clothing
+        ORDER BY id DESC
+    """)
 
     rows = cursor.fetchall()
     conn.close()
 
-    clothing_items = []
+    return [dict(row) for row in rows]
 
-    for row in rows:
-        clothing_items.append({
-            "id": row[0],
-            "image_path": row[1],
-            "category": row[2],
-            "subcategory": row[3],
-            "primary_color": row[4],
-            "secondary_color": row[5],
-            "pattern": row[6],
-            "formality": row[7],
-            "seasons": row[8],
-            "name": row[9]
-        })
-
-    return clothing_items
 
 "Function for Deleting Clothing in the Wardrobe"
 @app.delete("/clothing/{item_id}")

@@ -27,3 +27,15 @@ uploads/
 
 # Android Studio local device settings
 .idea/deviceManager.xml
+
+# ONNX conversion artifacts (not needed for Android)
+/onnx_conversion/clip_model/model.onnx
+/onnx_conversion/clip_image_encoder/clip_image_encoder.onnx
+/onnx_conversion/clip_image_encoder/clip_image_encoder_int8.onnx
+
+# Python virtual environment
+/.venv-onnx/
+
+# Local IDE metadata
+/.idea/pySourceRootDetection.xml
+/onnx_conversion/clip_model/

@@ -10,6 +10,11 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        // Temporary Test
+        Thread {
+            ClipModelTest.run(applicationContext)
+        }.start()
+
         val btnLogin = findViewById<Button>(R.id.btnLogin)
         btnLogin?.setOnClickListener {
             val intent = Intent(this, LoginActivity::class.java)

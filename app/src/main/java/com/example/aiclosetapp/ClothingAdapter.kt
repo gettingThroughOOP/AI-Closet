@@ -59,32 +59,21 @@ class ClothingAdapter(
 
         val imageUri = item.imageUri
 
-        if (!imageUri.isNullOrEmpty()) {
-            val fullImageUrl = when {
-                imageUri.startsWith("http://") || imageUri.startsWith("https://") -> {
-                    imageUri
-                }
-                imageUri.startsWith("/") -> {
-                    // If backend returns a relative path starting with '/' (e.g., /images/abc.jpg)
-                    "http://192.168.1.159:8000$imageUri"
-                }
-                else -> {
-                    // If backend returns a relative path without leading slash
-                    "http://192.168.1.159:8000/$imageUri"
-                }
-            }
+        if (!imageUri.isNullOrBlank()) {
 
-            // Load via Coil
-            holder.image.load(fullImageUrl) {
-                // Optional: Add a placeholder or error image while loading
-                // placeholder(R.drawable.placeholder_image)
-                // error(R.drawable.error_image)
+            holder.image.load(Uri.parse(imageUri)) {
+                crossfade(true)
             }
 
         } else if (item.drawableResId != null) {
+
             holder.image.setImageResource(
                 item.drawableResId
             )
+
+        } else {
+
+            holder.image.setImageDrawable(null)
         }
 
         holder.btnDelete.setOnClickListener {

@@ -2,9 +2,11 @@ package com.example.aiclosetapp
 
 import android.app.Activity
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.widget.AdapterView
@@ -15,13 +17,15 @@ import android.widget.ImageView
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
+
 import androidx.appcompat.app.AppCompatActivity
-import okhttp3.MediaType.Companion.toMediaTypeOrNull
-import okhttp3.MultipartBody
-import okhttp3.RequestBody.Companion.toRequestBody
-import retrofit2.Call
-import retrofit2.Callback
-import retrofit2.Response
+
+import com.example.aiclosetapp.database.ClothingDatabase
+import com.example.aiclosetapp.database.ClothingEntity
+import com.google.firebase.auth.FirebaseAuth
+
+import java.io.File
+import java.util.UUID
 
 class AddClothingActivity : AppCompatActivity() {
 
@@ -33,10 +37,9 @@ class AddClothingActivity : AppCompatActivity() {
     private lateinit var btnRetakePhoto: Button
 
     private var imageUriString: String? = null
-    private var pendingAiSubCategory: String? = null
 
-    private lateinit var categoryListener:
-            AdapterView.OnItemSelectedListener
+    // Store AI predictions so they can be saved to Room
+    private var aiPredictions: Map<String, Any?> = emptyMap()
 
     private val categories = arrayOf(
         "Shirts",
@@ -67,68 +70,67 @@ class AddClothingActivity : AppCompatActivity() {
         )
     )
 
+    // ---------------------------------------------------------
+    // 1. ACTIVITY INITIALIZATION
+    // ---------------------------------------------------------
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         setContentView(R.layout.activity_add_clothing)
 
-        ivPhotoPreview =
-            findViewById(R.id.ivPhotoPreview)
-
-        etItemName =
-            findViewById(R.id.etItemName)
-
-        spinnerCategory =
-            findViewById(R.id.spinnerCategory)
-
-        spinnerSubCategory =
-            findViewById(R.id.spinnerSubCategory)
-
-        btnSaveItem =
-            findViewById(R.id.btnSaveItem)
-
-        btnRetakePhoto =
-            findViewById(R.id.btnRetakePhoto)
+        ivPhotoPreview = findViewById(R.id.ivPhotoPreview)
+        etItemName = findViewById(R.id.etItemName)
+        spinnerCategory = findViewById(R.id.spinnerCategory)
+        spinnerSubCategory = findViewById(R.id.spinnerSubCategory)
+        btnSaveItem = findViewById(R.id.btnSaveItem)
+        btnRetakePhoto = findViewById(R.id.btnRetakePhoto)
 
         setupCategorySpinner()
 
-        imageUriString =
-            intent.getStringExtra("EXTRA_IMAGE_URI")
+        imageUriString = intent.getStringExtra("EXTRA_IMAGE_URI")
 
-        if (imageUriString != null) {
+        val imageUri = imageUriString
+
+        if (imageUri != null) {
 
             ivPhotoPreview.setImageURI(
-                Uri.parse(imageUriString)
+                Uri.parse(imageUri)
             )
 
-            // Disable Save while AI is analyzing the image
             btnSaveItem.isEnabled = false
 
-            analyzeClothingImage(
-                imageUriString!!
-            )
+            analyzeClothingImage(imageUri)
+
+        } else {
+
+            btnSaveItem.isEnabled = false
+
+            Toast.makeText(
+                this,
+                "No image selected",
+                Toast.LENGTH_LONG
+            ).show()
         }
 
+        // Save clothing item locally
         btnSaveItem.setOnClickListener {
 
-            val name =
-                etItemName.text
-                    .toString()
-                    .trim()
+            val name = etItemName.text
+                .toString()
+                .trim()
 
             if (name.isEmpty()) {
 
                 etItemName.error =
-                    getString(
-                        R.string.error_enter_item_name
-                    )
+                    getString(R.string.error_enter_item_name)
 
                 return@setOnClickListener
             }
 
-            val imageUri = imageUriString
+            val selectedImageUri = imageUriString
 
-            if (imageUri == null) {
+            if (selectedImageUri == null) {
 
                 Toast.makeText(
                     this,
@@ -139,32 +141,28 @@ class AddClothingActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            uploadClothingImage(imageUri)
+            saveClothingLocally(selectedImageUri)
         }
 
+        // Retake photo
         btnRetakePhoto.setOnClickListener {
 
-            setResult(
-                Activity.RESULT_CANCELED
-            )
+            setResult(Activity.RESULT_CANCELED)
 
             finish()
         }
     }
 
     // ---------------------------------------------------------
-    // CATEGORY / SUBCATEGORY SPINNERS
+    // 2. CATEGORY / SUBCATEGORY SPINNERS
     // ---------------------------------------------------------
 
     private fun setupCategorySpinner() {
 
-        val categoryAdapter =
+        spinnerCategory.adapter =
             createWhiteTextAdapter(categories)
 
-        spinnerCategory.adapter =
-            categoryAdapter
-
-        categoryListener =
+        spinnerCategory.onItemSelectedListener =
             object : AdapterView.OnItemSelectedListener {
 
                 override fun onItemSelected(
@@ -174,39 +172,13 @@ class AddClothingActivity : AppCompatActivity() {
                     id: Long
                 ) {
 
-                    val selectedCategory =
-                        categories[position]
+                    val selectedCategory = categories[position]
 
                     val subCategories =
-                        subCategoryMap[selectedCategory] ?: arrayOf()
+                        subCategoryMap[selectedCategory] ?: emptyArray()
 
                     spinnerSubCategory.adapter =
                         createWhiteTextAdapter(subCategories)
-
-                    val pending =
-                        pendingAiSubCategory
-
-                    if (pending != null) {
-
-                        val targetPosition =
-                            subCategories.indexOfFirst {
-                                it.equals(
-                                    pending,
-                                    ignoreCase = true
-                                )
-                            }
-
-                        if (targetPosition >= 0) {
-                            spinnerSubCategory.setSelection(
-                                targetPosition,
-                                false
-                            )
-                        }
-
-                        pendingAiSubCategory = null
-
-                        btnSaveItem.isEnabled = true
-                    }
                 }
 
                 override fun onNothingSelected(
@@ -214,142 +186,118 @@ class AddClothingActivity : AppCompatActivity() {
                 ) {
                 }
             }
-
-        spinnerCategory.onItemSelectedListener =
-            categoryListener
     }
 
     // ---------------------------------------------------------
-    // AI ANALYSIS
+    // 3. ON-DEVICE AI ANALYSIS
     // ---------------------------------------------------------
 
     private fun analyzeClothingImage(
         imageUriString: String
     ) {
 
-        val uri =
-            Uri.parse(imageUriString)
+        val uri = Uri.parse(imageUriString)
 
-        val inputStream =
-            contentResolver
-                .openInputStream(uri)
-
-        if (inputStream == null) {
-
-            btnSaveItem.isEnabled = true
-
-            Toast.makeText(
-                this,
-                "Could not read image",
-                Toast.LENGTH_LONG
-            ).show()
-
-            return
-        }
-
-        val imageBytes =
-            inputStream.use {
-                it.readBytes()
-            }
-
-        val requestBody =
-            imageBytes.toRequestBody(
-                "image/jpeg"
-                    .toMediaTypeOrNull()
-            )
-
-        val multipartBody =
-            MultipartBody.Part
-                .createFormData(
-                    "file",
-                    "clothing.jpg",
-                    requestBody
-                )
+        btnSaveItem.isEnabled = false
 
         Toast.makeText(
             this,
-            "Analyzing clothing...",
+            "Analyzing clothing on device...",
             Toast.LENGTH_SHORT
         ).show()
 
-        RetrofitClient.apiService
-            .analyzeClothing(
-                multipartBody
-            )
-            .enqueue(
-                object :
-                    Callback<AnalyzeResponse> {
+        Thread {
 
-                    override fun onResponse(
-                        call:
-                        Call<AnalyzeResponse>,
-                        response:
-                        Response<AnalyzeResponse>
-                    ) {
+            try {
 
-                        if (
-                            response.isSuccessful
-                        ) {
+                val bitmap = contentResolver
+                    .openInputStream(uri)
+                    ?.use { inputStream ->
 
-                            val metadata =
-                                response.body()
-                                    ?.extracted_metadata
+                        BitmapFactory.decodeStream(inputStream)
 
-                            if (
-                                metadata != null
-                            ) {
+                    } ?: error("Could not decode clothing image")
 
-                                setDetectedCategory(
-                                    metadata.category,
-                                    metadata.subcategory
-                                )
+                val predictions = try {
 
-                            } else {
+                    ClipImageClassifier(applicationContext).use { classifier ->
 
-                                btnSaveItem
-                                    .isEnabled = true
-
-                                Toast.makeText(
-                                    this@AddClothingActivity,
-                                    "AI analysis returned no result.",
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            }
-
-                        } else {
-
-                            btnSaveItem
-                                .isEnabled = true
-
-                            Toast.makeText(
-                                this@AddClothingActivity,
-                                "Analysis failed: ${response.code()}",
-                                Toast.LENGTH_LONG
-                            ).show()
-                        }
+                        classifier.classify(bitmap)
                     }
 
-                    override fun onFailure(
-                        call:
-                        Call<AnalyzeResponse>,
-                        t: Throwable
-                    ) {
+                } finally {
 
-                        btnSaveItem
-                            .isEnabled = true
+                    bitmap.recycle()
+                }
+
+                val category =
+                    predictions["category"] as? String
+                        ?: "unknown"
+
+                val subcategory =
+                    predictions["subcategory"] as? String
+                        ?: "unknown"
+
+                Log.d(
+                    "CLIP_INFERENCE",
+                    "===== Selected Clothing Analysis ====="
+                )
+
+                predictions.forEach { (attribute, value) ->
+
+                    Log.d(
+                        "CLIP_INFERENCE",
+                        "$attribute: $value"
+                    )
+                }
+
+                Log.d(
+                    "CLIP_INFERENCE",
+                    "===== Analysis Completed ====="
+                )
+
+                runOnUiThread {
+
+                    if (!isFinishing && !isDestroyed) {
+
+                        // Keep the AI attributes for saving
+                        aiPredictions = predictions
+
+                        setDetectedCategory(
+                            category,
+                            subcategory
+                        )
+                    }
+                }
+
+            } catch (e: Exception) {
+
+                Log.e(
+                    "CLIP_INFERENCE",
+                    "On-device analysis failed",
+                    e
+                )
+
+                runOnUiThread {
+
+                    if (!isFinishing && !isDestroyed) {
+
+                        btnSaveItem.isEnabled = true
 
                         Toast.makeText(
                             this@AddClothingActivity,
-                            "Analysis failed: ${t.message}",
+                            "AI analysis failed: ${e.message}",
                             Toast.LENGTH_LONG
                         ).show()
                     }
                 }
-            )
+            }
+
+        }.start()
     }
 
     // ---------------------------------------------------------
-    // APPLY AI RESULT TO SPINNERS
+    // 4. APPLY AI RESULTS TO SPINNERS
     // ---------------------------------------------------------
 
     private fun setDetectedCategory(
@@ -357,373 +305,389 @@ class AddClothingActivity : AppCompatActivity() {
         subCategory: String
     ) {
 
-        val displayCategory = when (category.lowercase()) {
-            "top" -> "Shirts"
-            "bottom" -> "Bottoms"
-            "footwear" -> "Footwear"
-            "outerwear" -> "Outerwear"
+        val normalizedSubCategory =
+            subCategory.lowercase()
+
+        val displayCategory = when {
+
+            normalizedSubCategory in listOf(
+                "jacket",
+                "coat",
+                "hoodie"
+            ) -> "Outerwear"
+
+            category.lowercase() == "top" ->
+                "Shirts"
+
+            category.lowercase() == "bottom" ->
+                "Bottoms"
+
+            category.lowercase() in listOf(
+                "footwear",
+                "shoes"
+            ) -> "Footwear"
+
+            category.lowercase() == "outerwear" ->
+                "Outerwear"
+
             else -> "Shirts"
         }
 
-        val targetSubCategory = when (subCategory.lowercase()) {
+        val targetSubCategory = when (normalizedSubCategory) {
+
             "t-shirt" -> "T-Shirt"
             "shirt" -> "Dress Shirt"
+
             "jeans" -> "Jeans"
             "pants" -> "Pants"
             "shorts" -> "Shorts"
             "skirt" -> "Skirt"
+
             "sneakers" -> "Sneakers"
             "boots" -> "Boots"
+
             "jacket" -> "Jacket"
             "coat" -> "Coat"
             "hoodie" -> "Hoodie"
+
             else -> subCategory
         }
 
-        val categoryPosition =
-            categories.indexOf(displayCategory)
-
-        // Show the AI result first
         Toast.makeText(
             this,
             "AI detected: $displayCategory / $targetSubCategory",
             Toast.LENGTH_SHORT
         ).show()
 
-        btnSaveItem.isEnabled = false
+        val categoryPosition =
+            categories.indexOf(displayCategory)
 
-        // Apply the detected values shortly after
-        spinnerCategory.postDelayed({
+        if (categoryPosition < 0) {
 
-            pendingAiSubCategory =
-                targetSubCategory
+            btnSaveItem.isEnabled = true
+            return
+        }
 
-            if (
-                spinnerCategory.selectedItemPosition ==
-                categoryPosition
-            ) {
+        spinnerCategory.setSelection(
+            categoryPosition,
+            false
+        )
 
-                val subCategories =
-                    subCategoryMap[displayCategory] ?: arrayOf()
+        val subCategories =
+            subCategoryMap[displayCategory] ?: emptyArray()
 
-                spinnerSubCategory.adapter =
-                    createWhiteTextAdapter(subCategories)
+        spinnerSubCategory.adapter =
+            createWhiteTextAdapter(subCategories)
 
-                val targetPosition =
-                    subCategories.indexOfFirst {
-                        it.equals(
-                            targetSubCategory,
-                            ignoreCase = true
-                        )
-                    }
+        val subCategoryPosition =
+            subCategories.indexOfFirst {
 
-                if (targetPosition >= 0) {
-                    spinnerSubCategory.setSelection(
-                        targetPosition,
-                        false
-                    )
-                }
-
-                pendingAiSubCategory = null
-                btnSaveItem.isEnabled = true
-
-            } else {
-
-                spinnerCategory.setSelection(
-                    categoryPosition
+                it.equals(
+                    targetSubCategory,
+                    ignoreCase = true
                 )
             }
 
-        }, 400)
-    }
+        if (subCategoryPosition >= 0) {
 
-    // ---------------------------------------------------------
-    // SAVE FINAL USER SELECTION
-    // ---------------------------------------------------------
+            spinnerSubCategory.setSelection(
+                subCategoryPosition,
+                false
+            )
 
-    private fun uploadClothingImage(
-        imageUriString: String
-    ) {
+        } else {
 
-        val uri =
-            Uri.parse(imageUriString)
-
-        val inputStream =
-            contentResolver
-                .openInputStream(uri)
-
-        if (inputStream == null) {
+            Log.w(
+                "CLIP_INFERENCE",
+                "Unsupported UI subcategory: $targetSubCategory"
+            )
 
             Toast.makeText(
                 this,
-                "Could not read image",
+                "AI detected $targetSubCategory. Please select the correct category.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+
+        btnSaveItem.isEnabled = true
+    }
+
+    // ---------------------------------------------------------
+    // 5. SAVE CLOTHING TO ROOM DATABASE
+    // ---------------------------------------------------------
+
+    private fun saveClothingLocally(
+        imageUriString: String
+    ) {
+
+        // Identify the currently signed-in Firebase user
+        val userId = FirebaseAuth.getInstance()
+            .currentUser
+            ?.uid
+
+        if (userId == null) {
+
+            Toast.makeText(
+                this,
+                "Please log in before saving clothing.",
                 Toast.LENGTH_LONG
             ).show()
 
             return
         }
 
-        val imageBytes =
-            inputStream.use {
-                it.readBytes()
-            }
-
-        val requestBody =
-            imageBytes.toRequestBody(
-                "image/jpeg"
-                    .toMediaTypeOrNull()
-            )
-
-        val multipartBody =
-            MultipartBody.Part
-                .createFormData(
-                    "file",
-                    "clothing.jpg",
-                    requestBody
-                )
+        val name = etItemName.text
+            .toString()
+            .trim()
 
         val selectedCategory =
-            spinnerCategory
-                .selectedItem
-                .toString()
+            spinnerCategory.selectedItem?.toString()
+                ?: return
 
         val selectedSubCategory =
-            spinnerSubCategory
-                .selectedItem
-                .toString()
+            spinnerSubCategory.selectedItem?.toString()
+                ?: return
 
-        val backendCategory =
-            when (selectedCategory) {
+        // Preserve existing backend category naming
+        val clothingCategory = when (selectedCategory) {
 
-                "Shirts" ->
-                    "top"
+            "Shirts" -> "top"
+            "Bottoms" -> "bottom"
+            "Footwear" -> "footwear"
+            "Outerwear" -> "outerwear"
 
-                "Bottoms" ->
-                    "bottom"
+            else -> "top"
+        }
 
-                "Footwear" ->
-                    "footwear"
+        val clothingSubCategory = when (
+            selectedSubCategory.trim()
+        ) {
 
-                "Outerwear" ->
-                    "outerwear"
+            "T-Shirt" -> "t-shirt"
+            "Dress Shirt" -> "shirt"
 
-                else ->
-                    "top"
-            }
+            "Jeans" -> "jeans"
+            "Pants" -> "pants"
+            "Shorts" -> "shorts"
+            "Skirt" -> "skirt"
 
-        val backendSubCategory =
-            when (
-                selectedSubCategory.trim()
-            ) {
+            "Sneakers" -> "sneakers"
+            "Boots" -> "boots"
 
-                "T-Shirt" ->
-                    "t-shirt"
+            "Jacket" -> "jacket"
+            "Coat" -> "coat"
+            "Hoodie" -> "hoodie"
 
-                "Dress Shirt" ->
-                    "shirt"
-
-                "Jeans" ->
-                    "jeans"
-
-                "Pants" ->
-                    "pants"
-
-                "Shorts" ->
-                    "shorts"
-
-                "Skirt" ->
-                    "skirt"
-
-                "Sneakers" ->
-                    "sneakers"
-
-                "Boots" ->
-                    "boots"
-
-                "Jacket" ->
-                    "jacket"
-
-                "Coat" ->
-                    "coat"
-
-                "Hoodie" ->
-                    "hoodie"
-
-                else ->
-                    selectedSubCategory
-                        .trim()
-                        .lowercase()
-            }
-
-        val categoryBody =
-            backendCategory
-                .toRequestBody(
-                    "text/plain"
-                        .toMediaTypeOrNull()
-                )
-
-        val subcategoryBody =
-            backendSubCategory
-                .toRequestBody(
-                    "text/plain"
-                        .toMediaTypeOrNull()
-                )
-
-        val nameBody =
-            etItemName.text
-                .toString()
+            else -> selectedSubCategory
                 .trim()
-                .toRequestBody(
-                    "text/plain".toMediaTypeOrNull()
-                )
+                .lowercase()
+        }
 
-        // Prevent double-clicking Save
+        // Prevent duplicate saves
         btnSaveItem.isEnabled = false
 
-        RetrofitClient.apiService
-            .uploadClothing(
-                multipartBody,
-                nameBody,
-                categoryBody,
-                subcategoryBody
-            )
-            .enqueue(
-                object :
-                    Callback<UploadResponse> {
+        Thread {
 
-                    override fun onResponse(
-                        call:
-                        Call<UploadResponse>,
-                        response:
-                        Response<UploadResponse>
-                    ) {
+            var savedImageFile: File? = null
 
-                        if (
-                            response.isSuccessful
-                        ) {
+            try {
 
-                            val result =
-                                response.body()
+                // Step 1: Create permanent image directory
+                val imageDirectory = File(
+                    filesDir,
+                    "clothing_images"
+                )
 
-                            Toast.makeText(
-                                this@AddClothingActivity,
-                                "Saved: ${result?.extracted_metadata?.subcategory}",
-                                Toast.LENGTH_SHORT
-                            ).show()
+                if (!imageDirectory.exists()) {
 
-                            val resultIntent =
-                                Intent().apply {
+                    check(imageDirectory.mkdirs()) {
+                        "Could not create clothing image directory"
+                    }
+                }
 
-                                    putExtra(
-                                        "EXTRA_NAME",
-                                        etItemName.text
-                                            .toString()
-                                            .trim()
-                                    )
+                // Step 2: Create unique image filename
+                val imageFile = File(
+                    imageDirectory,
+                    "${UUID.randomUUID()}.jpg"
+                )
 
-                                    putExtra(
-                                        "EXTRA_CATEGORY",
-                                        result
-                                            ?.extracted_metadata
-                                            ?.category
-                                            ?: backendCategory
-                                    )
+                // Step 3: Copy temporary image into internal storage
+                val sourceUri = Uri.parse(imageUriString)
 
-                                    putExtra(
-                                        "EXTRA_SUB_CATEGORY",
-                                        result
-                                            ?.extracted_metadata
-                                            ?.subcategory
-                                            ?: backendSubCategory
-                                    )
+                contentResolver.openInputStream(sourceUri)
+                    ?.use { inputStream ->
 
-                                    putExtra(
-                                        "EXTRA_IMAGE_URI",
-                                        imageUriString
-                                    )
-                                }
+                        imageFile.outputStream().use { outputStream ->
 
-                            setResult(
-                                Activity.RESULT_OK,
-                                resultIntent
-                            )
-
-                            finish()
-
-                        } else {
-
-                            btnSaveItem
-                                .isEnabled = true
-
-                            Toast.makeText(
-                                this@AddClothingActivity,
-                                "Upload failed: ${response.code()}",
-                                Toast.LENGTH_LONG
-                            ).show()
+                            inputStream.copyTo(outputStream)
                         }
+
+                    } ?: error("Could not read clothing image")
+
+                savedImageFile = imageFile
+
+                // Step 4: Create Room entity
+                val clothingItem = ClothingEntity(
+
+                    userId = userId,
+
+                    name = name,
+
+                    category = clothingCategory,
+
+                    subCategory = clothingSubCategory,
+
+                    imagePath = imageFile.absolutePath,
+
+                    color = aiPredictions["color"] as? String,
+
+                    secondaryColor =
+                        aiPredictions["secondary_color"] as? String,
+
+                    style = aiPredictions["style"] as? String,
+
+                    pattern = aiPredictions["pattern"] as? String,
+
+                    sleeveLength =
+                        aiPredictions["sleeve_length"] as? String,
+
+                    formality =
+                        aiPredictions["formality"] as? String,
+
+                    material = aiPredictions["material"] as? String,
+
+                    season = aiPredictions["season"] as? String
+                )
+
+                // Step 5: Insert clothing into Room
+                val database =
+                    ClothingDatabase.getDatabase(applicationContext)
+
+                val clothingId =
+                    kotlinx.coroutines.runBlocking {
+
+                        database.clothingDao()
+                            .insertClothing(clothingItem)
                     }
 
-                    override fun onFailure(
-                        call:
-                        Call<UploadResponse>,
-                        t: Throwable
-                    ) {
+                Log.d(
+                    "ROOM_DATABASE",
+                    "Clothing saved successfully. ID: $clothingId"
+                )
 
-                        btnSaveItem
-                            .isEnabled = true
+                // Step 6: Return to MainClosetActivity
+                runOnUiThread {
+
+                    if (!isFinishing && !isDestroyed) {
 
                         Toast.makeText(
                             this@AddClothingActivity,
-                            "Connection failed: ${t.message}",
+                            "Clothing saved successfully!",
+                            Toast.LENGTH_SHORT
+                        ).show()
+
+                        val resultIntent = Intent().apply {
+
+                            putExtra(
+                                "EXTRA_CLOTHING_ID",
+                                clothingId
+                            )
+
+                            putExtra(
+                                "EXTRA_NAME",
+                                name
+                            )
+
+                            putExtra(
+                                "EXTRA_CATEGORY",
+                                clothingCategory
+                            )
+
+                            putExtra(
+                                "EXTRA_SUB_CATEGORY",
+                                clothingSubCategory
+                            )
+
+                            putExtra(
+                                "EXTRA_IMAGE_URI",
+                                Uri.fromFile(imageFile).toString()
+                            )
+                        }
+
+                        setResult(
+                            Activity.RESULT_OK,
+                            resultIntent
+                        )
+
+                        finish()
+                    }
+                }
+
+            } catch (e: Exception) {
+
+                // Remove copied image if database insertion failed
+                savedImageFile?.delete()
+
+                Log.e(
+                    "ROOM_DATABASE",
+                    "Failed to save clothing locally",
+                    e
+                )
+
+                runOnUiThread {
+
+                    if (!isFinishing && !isDestroyed) {
+
+                        btnSaveItem.isEnabled = true
+
+                        Toast.makeText(
+                            this@AddClothingActivity,
+                            "Failed to save clothing: ${e.message}",
                             Toast.LENGTH_LONG
                         ).show()
                     }
                 }
-            )
+            }
+
+        }.start()
     }
 
     // ---------------------------------------------------------
-    // SPINNER ADAPTER
+    // 6. SPINNER ADAPTER
     // ---------------------------------------------------------
 
     private fun createWhiteTextAdapter(
         items: Array<String>
     ): ArrayAdapter<String> {
 
-        val adapter =
-            object :
-                ArrayAdapter<String>(
-                    this,
-                    android.R.layout
-                        .simple_spinner_item,
-                    items
-                ) {
+        val adapter = object : ArrayAdapter<String>(
+            this,
+            android.R.layout.simple_spinner_item,
+            items
+        ) {
 
-                override fun getView(
-                    position: Int,
-                    convertView: View?,
-                    parent: ViewGroup
-                ): View {
+            override fun getView(
+                position: Int,
+                convertView: View?,
+                parent: ViewGroup
+            ): View {
 
-                    val view =
-                        super.getView(
-                            position,
-                            convertView,
-                            parent
-                        )
+                val view = super.getView(
+                    position,
+                    convertView,
+                    parent
+                )
 
-                    (view as? TextView)
-                        ?.setTextColor(
-                            Color.WHITE
-                        )
+                (view as? TextView)?.setTextColor(
+                    Color.WHITE
+                )
 
-                    return view
-                }
+                return view
             }
+        }
 
         adapter.setDropDownViewResource(
-            android.R.layout
-                .simple_spinner_dropdown_item
+            android.R.layout.simple_spinner_dropdown_item
         )
 
         return adapter

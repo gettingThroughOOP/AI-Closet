@@ -10,9 +10,19 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        // Temporary Test
+        // Temporary ONNX image classification test
         Thread {
-            ClipModelTest.run(applicationContext)
+            try {
+                ClipImageClassifier(applicationContext).use { classifier ->
+                    classifier.testWithAsset()
+                }
+            } catch (e: Exception) {
+                android.util.Log.e(
+                    "CLIP_INFERENCE",
+                    "Inference failed",
+                    e
+                )
+            }
         }.start()
 
         val btnLogin = findViewById<Button>(R.id.btnLogin)

@@ -1,0 +1,153 @@
+package com.example.aiclosetapp
+
+import android.graphics.Bitmap
+import android.graphics.Color
+import kotlin.math.max
+import kotlin.math.min
+
+object ClothingRules {
+
+    data class ColorResult(
+        val color: String,
+        val secondaryColor: String?
+    )
+
+    private fun classifyPixelColor(r: Int, g: Int, b: Int): String {
+        val rf = r / 255.0
+        val gf = g / 255.0
+        val bf = b / 255.0
+
+        val maximum = max(rf, max(gf, bf))
+        val minimum = min(rf, min(gf, bf))
+        val delta = maximum - minimum
+
+        val v = maximum
+        val s = if (maximum == 0.0) 0.0 else delta / maximum
+
+        val h = when {
+            delta == 0.0 -> 0.0
+            maximum == rf -> ((gf - bf) / delta / 6.0 + 1.0) % 1.0
+            maximum == gf -> ((bf - rf) / delta + 2.0) / 6.0
+            else -> ((rf - gf) / delta + 4.0) / 6.0
+        }
+
+        if (v < 0.22) return "black"
+
+        if (s < 0.12) {
+            return if (v > 0.88) "white" else "gray"
+        }
+
+        if (h >= 0.05 && h < 0.13) {
+            if (v < 0.55) return "brown"
+            if (s < 0.45) return "beige"
+        }
+
+        if (h < 0.04 || h >= 0.96) return "red"
+        if (h < 0.11) return "orange"
+        if (h < 0.18) return "yellow"
+        if (h < 0.46) return "green"
+        if (h < 0.72) return "blue"
+        if (h < 0.84) return "purple"
+
+        return "pink"
+    }
+
+    fun extractColors(bitmap: Bitmap): ColorResult {
+        val resized = Bitmap.createScaledBitmap(
+            bitmap, 150, 150, true
+        )
+
+        val colorCounts = mutableMapOf<String, Int>()
+        var totalPixels = 0
+
+        // Same central region as Python:
+        // x: 15% ~ 85%, y: 10% ~ 90%
+        for (y in 15 until 135) {
+            for (x in 22 until 127) {
+                val pixel = resized.getPixel(x, y)
+
+                val r = Color.red(pixel)
+                val g = Color.green(pixel)
+                val b = Color.blue(pixel)
+
+                // Ignore near-white background pixels
+                if (r > 245 && g > 245 && b > 245) {
+                    continue
+                }
+
+                val color = classifyPixelColor(r, g, b)
+
+                colorCounts[color] = (colorCounts[color] ?: 0) + 1
+                totalPixels++
+            }
+        }
+
+        if (resized !== bitmap) {
+            resized.recycle()
+        }
+
+        if (totalPixels == 0) {
+            return ColorResult("unknown", null)
+        }
+
+        val ranked = colorCounts.entries.sortedByDescending {
+            it.value
+        }
+
+        val primary = ranked.first().key
+
+        val secondary = ranked.drop(1).firstOrNull {
+            it.value.toDouble() / totalPixels >= 0.10
+        }?.key
+
+        return ColorResult(primary, secondary)
+    }
+
+    fun estimateSeason(
+        subcategory: String,
+        sleeveLength: String,
+        material: String
+    ): List<String> {
+
+        if (subcategory == "shorts") {
+            return listOf("spring", "summer")
+        }
+
+        if (subcategory in listOf("coat", "sweater")) {
+            return listOf("fall", "winter")
+        }
+
+        if (subcategory == "hoodie") {
+            return listOf("spring", "fall", "winter")
+        }
+
+        if (material in listOf("wool", "knit")) {
+            return listOf("fall", "winter")
+        }
+
+        if (material == "linen") {
+            return listOf("spring", "summer")
+        }
+
+        if (subcategory in listOf("t-shirt", "shirt", "dress")) {
+            when (sleeveLength) {
+                "sleeveless" -> return listOf("summer")
+                "short" -> return listOf("spring", "summer")
+                "long" -> return listOf("spring", "fall")
+            }
+        }
+
+        if (subcategory in listOf(
+                "jeans", "pants", "skirt", "sneakers", "boots"
+            )
+        ) {
+            return listOf("spring", "summer", "fall", "winter")
+        }
+
+        if (subcategory == "jacket") {
+            return listOf("spring", "fall", "winter")
+        }
+
+        return listOf("spring", "summer", "fall", "winter")
+    }
+}

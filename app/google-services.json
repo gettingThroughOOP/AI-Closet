@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "957327249578",
+    "project_id": "ai-closet-b9a99",
+    "storage_bucket": "ai-closet-b9a99.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:957327249578:android:1bbcd45919451bc82b80d3",
+        "android_client_info": {
+          "package_name": "com.example.aiclosetapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD5QrNtac3LzGcnlqctFoM_1xEzhAdI03A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

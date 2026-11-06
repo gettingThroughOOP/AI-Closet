@@ -1,0 +1,313 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_margin="10dp"
+
+    app:cardBackgroundColor="#242424"
+    app:cardCornerRadius="16dp"
+    app:cardElevation="4dp"
+    app:strokeColor="#555555"
+    app:strokeWidth="1dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <!-- OUTFIT TITLE -->
+
+        <TextView
+            android:id="@+id/tvOutfitEvent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="SCHOOL OUTFIT"
+            android:textColor="#FFD600"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:layout_marginBottom="18dp" />
+
+        <!-- REGULAR OUTFIT: TOP + BOTTOM -->
+
+        <LinearLayout
+            android:id="@+id/layoutRegularOutfit"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- FIRST ROW -->
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="10dp">
+
+                <!-- TOP -->
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="5dp"
+                    android:orientation="vertical"
+                    android:background="#333333"
+                    android:padding="8dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="TOP"
+                        android:textColor="#FFD600"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:gravity="center"
+                        android:layout_marginBottom="6dp" />
+
+                    <ImageView
+                        android:id="@+id/ivTop"
+                        android:layout_width="match_parent"
+                        android:layout_height="140dp"
+                        android:scaleType="centerCrop"
+                        android:contentDescription="Top clothing image"
+                        android:background="#444444" />
+
+                    <TextView
+                        android:id="@+id/tvTopName"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Top"
+                        android:textColor="#FFFFFF"
+                        android:textSize="13sp"
+                        android:gravity="center"
+                        android:maxLines="2"
+                        android:ellipsize="end"
+                        android:layout_marginTop="8dp" />
+
+                </LinearLayout>
+
+                <!-- BOTTOM -->
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="5dp"
+                    android:orientation="vertical"
+                    android:background="#333333"
+                    android:padding="8dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="BOTTOM"
+                        android:textColor="#FFD600"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:gravity="center"
+                        android:layout_marginBottom="6dp" />
+
+                    <ImageView
+                        android:id="@+id/ivBottom"
+                        android:layout_width="match_parent"
+                        android:layout_height="140dp"
+                        android:scaleType="centerCrop"
+                        android:contentDescription="Bottom clothing image"
+                        android:background="#444444" />
+
+                    <TextView
+                        android:id="@+id/tvBottomName"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Bottom"
+                        android:textColor="#FFFFFF"
+                        android:textSize="13sp"
+                        android:gravity="center"
+                        android:maxLines="2"
+                        android:ellipsize="end"
+                        android:layout_marginTop="8dp" />
+
+                </LinearLayout>
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <!-- DRESS OUTFIT -->
+
+        <LinearLayout
+            android:id="@+id/layoutDressOutfit"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone"
+            android:background="#333333"
+            android:padding="8dp"
+            android:layout_marginBottom="10dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="DRESS"
+                android:textColor="#FFD600"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:gravity="center"
+                android:layout_marginBottom="6dp" />
+
+            <ImageView
+                android:id="@+id/ivDress"
+                android:layout_width="match_parent"
+                android:layout_height="220dp"
+                android:scaleType="fitCenter"
+                android:contentDescription="Dress clothing image"
+                android:background="#444444" />
+
+            <TextView
+                android:id="@+id/tvDressName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Dress"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:gravity="center"
+                android:layout_marginTop="8dp" />
+
+        </LinearLayout>
+
+        <!-- SECOND ROW: SHOES + OUTERWEAR -->
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <!-- SHOES -->
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="5dp"
+                android:orientation="vertical"
+                android:background="#333333"
+                android:padding="8dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="SHOES"
+                    android:textColor="#FFD600"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:gravity="center"
+                    android:layout_marginBottom="6dp" />
+
+                <ImageView
+                    android:id="@+id/ivShoes"
+                    android:layout_width="match_parent"
+                    android:layout_height="140dp"
+                    android:scaleType="centerCrop"
+                    android:contentDescription="Shoes clothing image"
+                    android:background="#444444" />
+
+                <TextView
+                    android:id="@+id/tvShoesName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Shoes"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    android:gravity="center"
+                    android:maxLines="2"
+                    android:ellipsize="end"
+                    android:layout_marginTop="8dp" />
+
+            </LinearLayout>
+
+            <!-- OUTERWEAR -->
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="5dp"
+                android:orientation="vertical"
+                android:background="#333333"
+                android:padding="8dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="OUTERWEAR"
+                    android:textColor="#FFD600"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:gravity="center"
+                    android:layout_marginBottom="6dp" />
+
+                <ImageView
+                    android:id="@+id/ivOuterwear"
+                    android:layout_width="match_parent"
+                    android:layout_height="140dp"
+                    android:scaleType="centerCrop"
+                    android:contentDescription="Outerwear clothing image"
+                    android:background="#444444" />
+
+                <TextView
+                    android:id="@+id/tvOuterwearName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="None"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    android:gravity="center"
+                    android:maxLines="2"
+                    android:ellipsize="end"
+                    android:layout_marginTop="8dp" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <!-- WEATHER + DATE -->
+
+        <TextView
+            android:id="@+id/tvOutfitWeather"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="70.6°F"
+            android:textColor="#CCCCCC"
+            android:textSize="15sp"
+            android:gravity="center"
+            android:layout_marginTop="18dp" />
+
+        <TextView
+            android:id="@+id/tvOutfitDate"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Nov 06, 2026"
+            android:textColor="#AAAAAA"
+            android:textSize="13sp"
+            android:gravity="center"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="16dp" />
+
+        <!-- DELETE BUTTON -->
+
+        <Button
+            android:id="@+id/btnDeleteOutfit"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Delete Outfit"
+            android:textAllCaps="false" />
+
+    </LinearLayout>
+
+</com.google.android.material.card.MaterialCardView>

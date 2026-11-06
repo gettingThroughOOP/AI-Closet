@@ -109,45 +109,134 @@ object ClothingRules {
         material: String
     ): List<String> {
 
-        if (subcategory == "shorts") {
-            return listOf("spring", "summer")
+        val sub = subcategory.trim().lowercase()
+        val sleeve = sleeveLength.trim().lowercase()
+        val mat = material.trim().lowercase()
+
+        val allSeasons = listOf(
+            "spring", "summer", "fall", "winter"
+        )
+
+        val warmSeasons = listOf(
+            "spring", "summer"
+        )
+
+        val coldSeasons = listOf(
+            "fall", "winter"
+        )
+
+        // 1. Clothing types strongly associated with cold weather
+        if (sub in listOf(
+                "coat",
+                "puffer jacket",
+                "sweater"
+            )
+        ) {
+            return coldSeasons
         }
 
-        if (subcategory in listOf("coat", "sweater")) {
-            return listOf("fall", "winter")
-        }
-
-        if (subcategory == "hoodie") {
+        // 2. Transitional outerwear
+        if (sub in listOf(
+                "hoodie",
+                "jacket",
+                "cardigan",
+                "blazer"
+            )
+        ) {
             return listOf("spring", "fall", "winter")
         }
 
-        if (material in listOf("wool", "knit")) {
-            return listOf("fall", "winter")
+        // 3. Summer-oriented clothing
+        if (sub in listOf(
+                "shorts",
+                "tank top",
+                "sandals"
+            )
+        ) {
+            return warmSeasons
         }
 
-        if (material == "linen") {
-            return listOf("spring", "summer")
+        // 4. Athletic and lightweight bottoms
+        if (sub in listOf(
+                "leggings",
+                "sweatpants"
+            )
+        ) {
+            return allSeasons
         }
 
-        if (subcategory in listOf("t-shirt", "shirt", "dress")) {
-            when (sleeveLength) {
-                "sleeveless" -> return listOf("summer")
-                "short" -> return listOf("spring", "summer")
-                "long" -> return listOf("spring", "fall")
+        // 5. Footwear
+        if (sub == "boots") {
+            return listOf("spring", "fall", "winter")
+        }
+
+        if (sub in listOf(
+                "sneakers",
+                "dress shoes",
+                "loafers",
+                "high heels",
+                "flats"
+            )
+        ) {
+            return allSeasons
+        }
+
+        // 6. Material-based adjustments
+        if (mat in listOf(
+                "wool",
+                "knit",
+                "thick wool clothing",
+                "knitted clothing"
+            )
+        ) {
+            return coldSeasons
+        }
+
+        if (mat in listOf(
+                "linen",
+                "linen clothing",
+                "lightweight cotton clothing"
+            )
+        ) {
+            return warmSeasons
+        }
+
+        // 7. Sleeve-based seasonal estimation
+        if (sub in listOf(
+                "t-shirt",
+                "button-up shirt",
+                "blouse",
+                "polo shirt",
+                "dress",
+                "formal dress",
+                "casual dress"
+            )
+        ) {
+            when (sleeve) {
+                "sleeveless",
+                "sleeveless clothing" ->
+                    return listOf("summer")
+
+                "short",
+                "short sleeve clothing" ->
+                    return warmSeasons
+
+                "long",
+                "long sleeve clothing" ->
+                    return listOf("spring", "fall")
             }
         }
 
-        if (subcategory in listOf(
-                "jeans", "pants", "skirt", "sneakers", "boots"
+        // 8. Everyday clothing
+        if (sub in listOf(
+                "jeans",
+                "pants",
+                "skirt"
             )
         ) {
-            return listOf("spring", "summer", "fall", "winter")
+            return allSeasons
         }
 
-        if (subcategory == "jacket") {
-            return listOf("spring", "fall", "winter")
-        }
-
-        return listOf("spring", "summer", "fall", "winter")
+        return allSeasons
     }
 }

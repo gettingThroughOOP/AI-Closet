@@ -6,7 +6,8 @@ data class OutfitRecommendation(
     val top: ClothingEntity?,
     val bottom: ClothingEntity?,
     val shoes: ClothingEntity?,
-    val outerwear: ClothingEntity?
+    val outerwear: ClothingEntity?,
+    val dress: ClothingEntity? = null
 )
 
 data class WeatherInfo(
@@ -26,20 +27,31 @@ object OutfitRecommender {
         weather: WeatherInfo
     ): Int {
 
+        // Existing recommendation thresholds use Fahrenheit.
         val temp = weather.feelsLike
         val precipitation = weather.precipitation
-        val subcategory = item.subCategory?.lowercase() ?: ""
+
+        val subcategory =
+            item.subCategory?.trim()?.lowercase() ?: ""
 
         var score = 0
 
         if (temp >= 80) {
 
+            // Hot weather
             if (subcategory in listOf(
                     "t-shirt",
                     "shirt",
+                    "button-up shirt",
+                    "blouse",
+                    "polo shirt",
+                    "tank top",
                     "shorts",
                     "skirt",
-                    "dress"
+                    "sandals",
+                    "flats",
+                    "dress",
+                    "casual dress"
                 )
             ) {
                 score += 3
@@ -49,7 +61,11 @@ object OutfitRecommender {
                     "hoodie",
                     "sweater",
                     "jacket",
-                    "coat"
+                    "coat",
+                    "cardigan",
+                    "puffer jacket",
+                    "sweatpants",
+                    "boots"
                 )
             ) {
                 score -= 3
@@ -57,51 +73,80 @@ object OutfitRecommender {
 
         } else if (temp >= 65) {
 
+            // Mild / warm weather
             if (subcategory in listOf(
                     "t-shirt",
                     "shirt",
+                    "button-up shirt",
+                    "blouse",
+                    "polo shirt",
+                    "tank top",
                     "jeans",
                     "pants",
                     "skirt",
+                    "leggings",
                     "dress",
-                    "sneakers"
+                    "casual dress",
+                    "sneakers",
+                    "loafers",
+                    "flats"
                 )
             ) {
                 score += 3
             }
 
-            if (subcategory == "coat") {
+            if (subcategory in listOf(
+                    "coat",
+                    "puffer jacket"
+                )
+            ) {
                 score -= 2
             }
 
         } else if (temp >= 50) {
 
+            // Cool weather
             if (subcategory in listOf(
                     "hoodie",
                     "sweater",
                     "jacket",
+                    "blazer",
+                    "cardigan",
                     "jeans",
                     "pants",
+                    "leggings",
+                    "sweatpants",
                     "sneakers",
-                    "boots"
+                    "boots",
+                    "loafers"
                 )
             ) {
                 score += 3
             }
 
-            if (subcategory == "shorts") {
+            if (subcategory in listOf(
+                    "shorts",
+                    "tank top",
+                    "sandals"
+                )
+            ) {
                 score -= 3
             }
 
         } else {
 
+            // Cold weather
             if (subcategory in listOf(
                     "sweater",
                     "hoodie",
                     "jacket",
                     "coat",
+                    "cardigan",
+                    "puffer jacket",
                     "jeans",
                     "pants",
+                    "leggings",
+                    "sweatpants",
                     "boots"
                 )
             ) {
@@ -110,22 +155,37 @@ object OutfitRecommender {
 
             if (subcategory in listOf(
                     "t-shirt",
-                    "shorts"
+                    "tank top",
+                    "shorts",
+                    "skirt",
+                    "sandals",
+                    "casual dress"
                 )
             ) {
                 score -= 3
             }
         }
 
+        // Rain adjustment
         if (precipitation > 0) {
 
             if (subcategory in listOf(
                     "jacket",
                     "coat",
+                    "puffer jacket",
                     "boots"
                 )
             ) {
                 score += 2
+            }
+
+            if (subcategory in listOf(
+                    "sandals",
+                    "flats",
+                    "high heels"
+                )
+            ) {
+                score -= 2
             }
         }
 
@@ -141,8 +201,10 @@ object OutfitRecommender {
         event: String
     ): Int {
 
-        val subcategory = item.subCategory?.lowercase() ?: ""
-        val selectedEvent = event.lowercase()
+        val subcategory =
+            item.subCategory?.trim()?.lowercase() ?: ""
+
+        val selectedEvent = event.trim().lowercase()
 
         var score = 0
 
@@ -153,14 +215,31 @@ object OutfitRecommender {
                 if (subcategory in listOf(
                         "t-shirt",
                         "shirt",
+                        "button-up shirt",
+                        "blouse",
+                        "polo shirt",
                         "hoodie",
                         "sweater",
+                        "cardigan",
                         "jeans",
                         "pants",
-                        "sneakers"
+                        "leggings",
+                        "sweatpants",
+                        "sneakers",
+                        "loafers",
+                        "flats",
+                        "casual dress"
                     )
                 ) {
                     score += 2
+                }
+
+                if (subcategory in listOf(
+                        "formal dress",
+                        "high heels"
+                    )
+                ) {
+                    score -= 2
                 }
             }
 
@@ -169,24 +248,35 @@ object OutfitRecommender {
                 if (subcategory in listOf(
                         "t-shirt",
                         "shirt",
+                        "button-up shirt",
+                        "blouse",
+                        "polo shirt",
+                        "tank top",
                         "hoodie",
                         "sweater",
+                        "cardigan",
                         "jeans",
                         "pants",
                         "shorts",
                         "skirt",
-                        "sneakers"
+                        "leggings",
+                        "sweatpants",
+                        "sneakers",
+                        "sandals",
+                        "flats",
+                        "dress",
+                        "casual dress"
                     )
                 ) {
                     score += 2
                 }
 
                 if (subcategory in listOf(
-                        "coat",
-                        "dress"
+                        "formal dress",
+                        "dress shoes"
                     )
                 ) {
-                    score -= 1
+                    score -= 2
                 }
             }
 
@@ -194,8 +284,15 @@ object OutfitRecommender {
 
                 if (subcategory in listOf(
                         "shirt",
+                        "button-up shirt",
+                        "blouse",
+                        "pants",
+                        "blazer",
                         "dress",
-                        "pants"
+                        "formal dress",
+                        "dress shoes",
+                        "loafers",
+                        "high heels"
                     )
                 ) {
                     score += 3
@@ -203,8 +300,12 @@ object OutfitRecommender {
 
                 if (subcategory in listOf(
                         "t-shirt",
+                        "tank top",
                         "hoodie",
-                        "shorts"
+                        "sweatpants",
+                        "shorts",
+                        "sneakers",
+                        "sandals"
                     )
                 ) {
                     score -= 3
@@ -215,7 +316,10 @@ object OutfitRecommender {
 
                 if (subcategory in listOf(
                         "t-shirt",
+                        "tank top",
                         "shorts",
+                        "leggings",
+                        "sweatpants",
                         "sneakers"
                     )
                 ) {
@@ -224,7 +328,13 @@ object OutfitRecommender {
 
                 if (subcategory in listOf(
                         "coat",
+                        "blazer",
                         "dress",
+                        "formal dress",
+                        "casual dress",
+                        "dress shoes",
+                        "loafers",
+                        "high heels",
                         "boots"
                     )
                 ) {
@@ -236,8 +346,13 @@ object OutfitRecommender {
 
                 if (subcategory in listOf(
                         "t-shirt",
+                        "tank top",
                         "shorts",
-                        "dress"
+                        "skirt",
+                        "sandals",
+                        "flats",
+                        "dress",
+                        "casual dress"
                     )
                 ) {
                     score += 3
@@ -246,7 +361,10 @@ object OutfitRecommender {
                 if (subcategory in listOf(
                         "coat",
                         "sweater",
-                        "boots"
+                        "puffer jacket",
+                        "boots",
+                        "dress shoes",
+                        "formal dress"
                     )
                 ) {
                     score -= 3
@@ -259,13 +377,25 @@ object OutfitRecommender {
                         "hoodie",
                         "sweater",
                         "jacket",
+                        "cardigan",
                         "jeans",
                         "pants",
+                        "leggings",
+                        "sweatpants",
                         "sneakers",
                         "boots"
                     )
                 ) {
                     score += 2
+                }
+
+                if (subcategory in listOf(
+                        "formal dress",
+                        "high heels",
+                        "sandals"
+                    )
+                ) {
+                    score -= 2
                 }
             }
         }
@@ -283,9 +413,9 @@ object OutfitRecommender {
     ): Int {
 
         val formality =
-            item.formality?.lowercase() ?: "casual"
+            item.formality?.trim()?.lowercase() ?: "casual"
 
-        val selectedEvent = event.lowercase()
+        val selectedEvent = event.trim().lowercase()
 
         var score = 0
 
@@ -295,11 +425,15 @@ object OutfitRecommender {
 
                 when (formality) {
 
-                    "formal" -> score += 4
+                    "formal" ->
+                        score += 4
 
-                    "smart-casual" -> score += 2
+                    "semi-formal",
+                    "smart-casual" ->
+                        score += 2
 
-                    "casual" -> score -= 3
+                    "casual" ->
+                        score -= 3
                 }
             }
 
@@ -307,11 +441,15 @@ object OutfitRecommender {
 
                 when (formality) {
 
-                    "casual" -> score += 2
+                    "casual" ->
+                        score += 2
 
-                    "smart-casual" -> score += 2
+                    "semi-formal",
+                    "smart-casual" ->
+                        score += 2
 
-                    "formal" -> score -= 1
+                    "formal" ->
+                        score -= 1
                 }
             }
 
@@ -319,11 +457,15 @@ object OutfitRecommender {
 
                 when (formality) {
 
-                    "casual" -> score += 3
+                    "casual" ->
+                        score += 3
 
-                    "smart-casual" -> score += 1
+                    "semi-formal",
+                    "smart-casual" ->
+                        score += 1
 
-                    "formal" -> score -= 2
+                    "formal" ->
+                        score -= 2
                 }
             }
 
@@ -331,9 +473,15 @@ object OutfitRecommender {
 
                 when (formality) {
 
-                    "casual" -> score += 3
+                    "casual" ->
+                        score += 3
 
-                    "formal" -> score -= 4
+                    "semi-formal",
+                    "smart-casual" ->
+                        score -= 2
+
+                    "formal" ->
+                        score -= 4
                 }
             }
 
@@ -341,9 +489,15 @@ object OutfitRecommender {
 
                 when (formality) {
 
-                    "casual" -> score += 3
+                    "casual" ->
+                        score += 3
 
-                    "formal" -> score -= 4
+                    "semi-formal",
+                    "smart-casual" ->
+                        score -= 2
+
+                    "formal" ->
+                        score -= 4
                 }
             }
 
@@ -351,11 +505,15 @@ object OutfitRecommender {
 
                 when (formality) {
 
-                    "casual" -> score += 2
+                    "casual" ->
+                        score += 2
 
-                    "smart-casual" -> score += 1
+                    "semi-formal",
+                    "smart-casual" ->
+                        score += 1
 
-                    "formal" -> score -= 2
+                    "formal" ->
+                        score -= 2
                 }
             }
         }
@@ -394,7 +552,54 @@ object OutfitRecommender {
     }
 
     // ---------------------------------------------------------
-    // 6. FINAL OUTFIT RECOMMENDATION
+    // 6. CALCULATE OUTFIT SCORE
+    // ---------------------------------------------------------
+
+    private fun calculateOutfitScore(
+        outfit: OutfitRecommendation,
+        weather: WeatherInfo,
+        event: String
+    ): Double {
+
+        val mainItems = if (outfit.dress != null) {
+
+            // Dress outfit
+            listOfNotNull(
+                outfit.dress,
+                outfit.shoes
+            )
+
+        } else {
+
+            // Top + bottom outfit
+            listOfNotNull(
+                outfit.top,
+                outfit.bottom,
+                outfit.shoes
+            )
+        }
+
+        if (mainItems.isEmpty()) {
+            return Double.NEGATIVE_INFINITY
+        }
+
+        // Average score prevents outfits with more pieces
+        // from automatically receiving higher scores.
+        val mainScore = mainItems
+            .map { calculateScore(it, weather, event) }
+            .average()
+
+        // Outerwear is optional and should not dominate
+        // the comparison between outfit types.
+        val outerwearBonus = outfit.outerwear?.let {
+            calculateScore(it, weather, event) * 0.25
+        } ?: 0.0
+
+        return mainScore + outerwearBonus
+    }
+
+    // ---------------------------------------------------------
+    // 7. FINAL OUTFIT RECOMMENDATION
     // ---------------------------------------------------------
 
     fun recommendOutfit(
@@ -403,54 +608,132 @@ object OutfitRecommender {
         event: String
     ): OutfitRecommendation {
 
+        // Separate clothing by main category.
         val tops = closet.filter {
-            it.category == "top"
+            it.category.trim().lowercase() == "top"
         }
 
         val bottoms = closet.filter {
-            it.category == "bottom"
+            it.category.trim().lowercase() == "bottom"
         }
 
         val shoes = closet.filter {
-            it.category == "footwear"
+            it.category.trim().lowercase() in listOf(
+                "footwear",
+                "shoes"
+            )
         }
 
-        val outerwear = closet.filter {
-            it.category == "outerwear"
+        val outerwearItems = closet.filter {
+            it.category.trim().lowercase() == "outerwear"
         }
 
-        return OutfitRecommendation(
+        val dresses = closet.filter {
+            it.category.trim().lowercase() in listOf(
+                "dress",
+                "dresses"
+            )
+        }
 
-            top = selectBestItem(
-                tops,
+        // Select the best footwear.
+        val bestShoes = selectBestItem(
+            shoes,
+            weather,
+            event
+        )
+
+        // Select outerwear when the weather is cool.
+        val bestOuterwear = if (weather.feelsLike < 60) {
+
+            selectBestItem(
+                outerwearItems,
                 weather,
                 event
-            ),
+            )
 
-            bottom = selectBestItem(
-                bottoms,
-                weather,
-                event
-            ),
+        } else {
 
-            shoes = selectBestItem(
-                shoes,
-                weather,
-                event
-            ),
+            null
+        }
 
-            outerwear = if (weather.feelsLike < 60) {
+        // -----------------------------------------------------
+        // OPTION A: TOP + BOTTOM
+        // -----------------------------------------------------
 
-                selectBestItem(
-                    outerwear,
+        val bestTop = selectBestItem(
+            tops,
+            weather,
+            event
+        )
+
+        val bestBottom = selectBestItem(
+            bottoms,
+            weather,
+            event
+        )
+
+        val regularOutfit = OutfitRecommendation(
+            top = bestTop,
+            bottom = bestBottom,
+            shoes = bestShoes,
+            outerwear = bestOuterwear,
+            dress = null
+        )
+
+        // -----------------------------------------------------
+        // OPTION B: DRESS
+        // -----------------------------------------------------
+
+        val bestDress = selectBestItem(
+            dresses,
+            weather,
+            event
+        )
+
+        val dressOutfit = OutfitRecommendation(
+            top = null,
+            bottom = null,
+            shoes = bestShoes,
+            outerwear = bestOuterwear,
+            dress = bestDress
+        )
+
+        // -----------------------------------------------------
+        // COMPARE BOTH OUTFIT TYPES
+        // -----------------------------------------------------
+
+        val hasRegularOutfit =
+            bestTop != null && bestBottom != null
+
+        val hasDressOutfit =
+            bestDress != null
+
+        return when {
+
+            hasRegularOutfit && hasDressOutfit -> {
+
+                val regularScore = calculateOutfitScore(
+                    regularOutfit,
                     weather,
                     event
                 )
 
-            } else {
+                val dressScore = calculateOutfitScore(
+                    dressOutfit,
+                    weather,
+                    event
+                )
 
-                null
+                if (dressScore > regularScore) {
+                    dressOutfit
+                } else {
+                    regularOutfit
+                }
             }
-        )
+
+            hasDressOutfit -> dressOutfit
+
+            else -> regularOutfit
+        }
     }
 }

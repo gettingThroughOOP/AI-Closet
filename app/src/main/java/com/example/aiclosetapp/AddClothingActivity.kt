@@ -45,28 +45,52 @@ class AddClothingActivity : AppCompatActivity() {
         "Shirts",
         "Bottoms",
         "Footwear",
-        "Outerwear"
+        "Outerwear",
+        "Dresses"
     )
 
     private val subCategoryMap = mapOf(
         "Shirts" to arrayOf(
             "T-Shirt",
-            "Dress Shirt"
+            "Dress Shirt",
+            "Blouse",
+            "Polo Shirt",
+            "Sweater",
+            "Tank Top"
         ),
+
         "Bottoms" to arrayOf(
             "Jeans",
             "Pants",
             "Shorts",
-            "Skirt"
+            "Skirt",
+            "Leggings",
+            "Sweatpants"
         ),
+
         "Footwear" to arrayOf(
             "Sneakers",
-            "Boots"
+            "Boots",
+            "Dress Shoes",
+            "Loafers",
+            "High Heels",
+            "Sandals",
+            "Flats"
         ),
+
         "Outerwear" to arrayOf(
             "Jacket",
             "Coat",
-            "Hoodie"
+            "Hoodie",
+            "Blazer",
+            "Cardigan",
+            "Puffer Jacket"
+        ),
+
+        "Dresses" to arrayOf(
+            "Dress",
+            "Formal Dress",
+            "Casual Dress"
         )
     )
 
@@ -171,14 +195,22 @@ class AddClothingActivity : AppCompatActivity() {
                     position: Int,
                     id: Long
                 ) {
-
                     val selectedCategory = categories[position]
 
                     val subCategories =
                         subCategoryMap[selectedCategory] ?: emptyArray()
 
-                    spinnerSubCategory.adapter =
-                        createWhiteTextAdapter(subCategories)
+                    val currentItems =
+                        (0 until spinnerSubCategory.count).map {
+                            spinnerSubCategory
+                                .getItemAtPosition(it)
+                                .toString()
+                        }
+
+                    if (currentItems != subCategories.toList()) {
+                        spinnerSubCategory.adapter =
+                            createWhiteTextAdapter(subCategories)
+                    }
                 }
 
                 override fun onNothingSelected(
@@ -306,51 +338,98 @@ class AddClothingActivity : AppCompatActivity() {
     ) {
 
         val normalizedSubCategory =
-            subCategory.lowercase()
+            subCategory.trim().lowercase()
 
-        val displayCategory = when {
+        val displayCategory = when (normalizedSubCategory) {
 
-            normalizedSubCategory in listOf(
-                "jacket",
-                "coat",
-                "hoodie"
-            ) -> "Outerwear"
+            // Shirts
+            "t-shirt",
+            "button-up shirt",
+            "shirt",
+            "blouse",
+            "polo shirt",
+            "sweater",
+            "tank top" -> "Shirts"
 
-            category.lowercase() == "top" ->
-                "Shirts"
+            // Bottoms
+            "jeans",
+            "pants",
+            "shorts",
+            "skirt",
+            "leggings",
+            "sweatpants" -> "Bottoms"
 
-            category.lowercase() == "bottom" ->
-                "Bottoms"
+            // Footwear
+            "sneakers",
+            "boots",
+            "dress shoes",
+            "loafers",
+            "high heels",
+            "sandals",
+            "flats" -> "Footwear"
 
-            category.lowercase() in listOf(
-                "footwear",
-                "shoes"
-            ) -> "Footwear"
+            // Outerwear
+            "hoodie",
+            "jacket",
+            "coat",
+            "blazer",
+            "cardigan",
+            "puffer jacket" -> "Outerwear"
 
-            category.lowercase() == "outerwear" ->
-                "Outerwear"
+            // Dresses
+            "dress",
+            "formal dress",
+            "casual dress" -> "Dresses"
 
-            else -> "Shirts"
+            else -> when (category.trim().lowercase()) {
+                "top", "shirts" -> "Shirts"
+                "bottom", "bottoms" -> "Bottoms"
+                "footwear", "shoes" -> "Footwear"
+                "outerwear" -> "Outerwear"
+                "dress", "dresses" -> "Dresses"
+                else -> "Shirts"
+            }
         }
 
         val targetSubCategory = when (normalizedSubCategory) {
 
             "t-shirt" -> "T-Shirt"
+
+            "button-up shirt",
             "shirt" -> "Dress Shirt"
+
+            "blouse" -> "Blouse"
+            "polo shirt" -> "Polo Shirt"
+            "sweater" -> "Sweater"
+            "tank top" -> "Tank Top"
 
             "jeans" -> "Jeans"
             "pants" -> "Pants"
             "shorts" -> "Shorts"
             "skirt" -> "Skirt"
+            "leggings" -> "Leggings"
+            "sweatpants" -> "Sweatpants"
 
             "sneakers" -> "Sneakers"
             "boots" -> "Boots"
+            "dress shoes" -> "Dress Shoes"
+            "loafers" -> "Loafers"
+            "high heels" -> "High Heels"
+            "sandals" -> "Sandals"
+            "flats" -> "Flats"
 
+            "hoodie" -> "Hoodie"
             "jacket" -> "Jacket"
             "coat" -> "Coat"
-            "hoodie" -> "Hoodie"
+            "blazer" -> "Blazer"
+            "cardigan" -> "Cardigan"
+            "puffer jacket" -> "Puffer Jacket"
 
-            else -> subCategory
+            "dress" -> "Dress"
+            "formal dress" -> "Formal Dress"
+            "casual dress" -> "Casual Dress"
+
+            else -> subCategory.trim()
         }
 
         Toast.makeText(
@@ -376,9 +455,18 @@ class AddClothingActivity : AppCompatActivity() {
         val subCategories =
             subCategoryMap[displayCategory] ?: emptyArray()
 
-        spinnerSubCategory.adapter =
-            createWhiteTextAdapter(subCategories)
+        val currentItems =
+            (0 until spinnerSubCategory.count).map {
+                spinnerSubCategory
+                    .getItemAtPosition(it)
+                    .toString()
+            }
 
+        if (currentItems != subCategories.toList()) {
+            spinnerSubCategory.adapter =
+                createWhiteTextAdapter(subCategories)
+        }
+        
         val subCategoryPosition =
             subCategories.indexOfFirst {
 
@@ -448,13 +536,14 @@ class AddClothingActivity : AppCompatActivity() {
             spinnerSubCategory.selectedItem?.toString()
                 ?: return
 
-        // Preserve existing backend category naming
+        // Preserve existing category naming for Room
         val clothingCategory = when (selectedCategory) {
 
             "Shirts" -> "top"
             "Bottoms" -> "bottom"
             "Footwear" -> "footwear"
             "Outerwear" -> "outerwear"
+            "Dresses" -> "dress"
 
             else -> "top"
         }
@@ -464,19 +553,9 @@ class AddClothingActivity : AppCompatActivity() {
         ) {
 
             "T-Shirt" -> "t-shirt"
+
+            // Preserve compatibility with previously saved items
             "Dress Shirt" -> "shirt"
-
-            "Jeans" -> "jeans"
-            "Pants" -> "pants"
-            "Shorts" -> "shorts"
-            "Skirt" -> "skirt"
-
-            "Sneakers" -> "sneakers"
-            "Boots" -> "boots"
-
-            "Jacket" -> "jacket"
-            "Coat" -> "coat"
-            "Hoodie" -> "hoodie"
 
             else -> selectedSubCategory
                 .trim()
@@ -526,6 +605,12 @@ class AddClothingActivity : AppCompatActivity() {
 
                 savedImageFile = imageFile
 
+                val finalSeason = ClothingRules.estimateSeason(
+                    subcategory = clothingSubCategory,
+                    sleeveLength = aiPredictions["sleeve_length"] as? String ?: "",
+                    material = aiPredictions["material"] as? String ?: ""
+                ).joinToString(",")
+
                 // Step 4: Create Room entity
                 val clothingItem = ClothingEntity(
 
@@ -556,7 +641,7 @@ class AddClothingActivity : AppCompatActivity() {
 
                     material = aiPredictions["material"] as? String,
 
-                    season = aiPredictions["season"] as? String
+                    season = finalSeason
                 )
 
                 // Step 5: Insert clothing into Room

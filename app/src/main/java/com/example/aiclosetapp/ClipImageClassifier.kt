@@ -267,29 +267,51 @@ class ClipImageClassifier(private val context: Context) : AutoCloseable {
     }
 
     // --------------------------------------------------
-    // 5. Estimate clothing category
-    // --------------------------------------------------
+// 5. Estimate clothing category
+// --------------------------------------------------
 
     private fun estimateCategory(subcategory: String): String {
 
-        return when (subcategory) {
+        return when (subcategory.trim().lowercase()) {
 
+            // Shirts (6)
             "t-shirt",
             "shirt",
-            "hoodie",
+            "button-up shirt",
+            "blouse",
+            "polo shirt",
             "sweater",
-            "jacket",
-            "coat" -> "top"
+            "tank top" -> "top"
 
+            // Bottoms (6)
             "jeans",
             "pants",
             "shorts",
-            "skirt" -> "bottom"
+            "skirt",
+            "leggings",
+            "sweatpants" -> "bottom"
 
-            "dress" -> "dress"
-
+            // Footwear (7)
             "sneakers",
-            "boots" -> "shoes"
+            "boots",
+            "dress shoes",
+            "loafers",
+            "high heels",
+            "sandals",
+            "flats" -> "footwear"
+
+            // Outerwear (6)
+            "jacket",
+            "coat",
+            "hoodie",
+            "blazer",
+            "cardigan",
+            "puffer jacket" -> "outerwear"
+
+            // Dresses (3)
+            "dress",
+            "formal dress",
+            "casual dress" -> "dress"
 
             else -> "unknown"
         }

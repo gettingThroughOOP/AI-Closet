@@ -15,14 +15,17 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 
 import com.example.aiclosetapp.database.ClothingDatabase
 import com.example.aiclosetapp.database.ClothingEntity
+import com.example.aiclosetapp.database.SavedOutfitEntity
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import com.google.firebase.auth.FirebaseAuth
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -36,7 +39,9 @@ class MainClosetActivity : AppCompatActivity() {
     private lateinit var chipGroupCategories: ChipGroup
     private lateinit var fabAddClothing: ExtendedFloatingActionButton
     private lateinit var fabRecommendOutfit: ExtendedFloatingActionButton
+
     private lateinit var adapter: ClothingAdapter
+    private lateinit var savedOutfitAdapter: SavedOutfitAdapter
 
     private lateinit var clothingDatabase: ClothingDatabase
 
@@ -47,6 +52,9 @@ class MainClosetActivity : AppCompatActivity() {
 
     private val userClothingList =
         mutableListOf<ClothingItem>()
+
+    private var roomClothingItems: List<ClothingEntity> = emptyList()
+    private var savedOutfits: List<SavedOutfitEntity> = emptyList()
 
     // ---------------------------------------------------------
     // 1. ADD CLOTHING RESULT
@@ -81,9 +89,11 @@ class MainClosetActivity : AppCompatActivity() {
 
                     "Outerwear" ->
                         chipGroupCategories.check(R.id.chipOuterwear)
+
+                    "Dresses" ->
+                        chipGroupCategories.check(R.id.chipDresses)
                 }
 
-                // Room Flow automatically updates the clothing list.
                 filterCategory(currentCategory)
 
                 Toast.makeText(
@@ -162,7 +172,6 @@ class MainClosetActivity : AppCompatActivity() {
 
         setContentView(R.layout.activity_main_closet)
 
-        // Require a signed-in Firebase account
         if (FirebaseAuth.getInstance().currentUser == null) {
 
             startActivity(
@@ -192,11 +201,8 @@ class MainClosetActivity : AppCompatActivity() {
             findViewById(R.id.fabRecommendOutfit)
 
         // -----------------------------------------------------
-        // RECYCLER VIEW
+        // CLOTHING ADAPTER
         // -----------------------------------------------------
-
-        rvClothingGrid.layoutManager =
-            GridLayoutManager(this, 2)
 
         adapter = ClothingAdapter(
             items = getFilteredItems(currentCategory),
@@ -211,12 +217,39 @@ class MainClosetActivity : AppCompatActivity() {
                     .setPositiveButton("Yes") { _, _ ->
 
                         performDelete(item.id.toLongOrNull())
-
                     }
                     .setNegativeButton("No", null)
                     .show()
             }
         )
+
+        // -----------------------------------------------------
+        // SAVED OUTFIT ADAPTER
+        // -----------------------------------------------------
+
+        savedOutfitAdapter = SavedOutfitAdapter(
+            outfits = emptyList(),
+            clothingItems = emptyList(),
+
+            onDeleteClick = { outfit ->
+
+                AlertDialog.Builder(this)
+                    .setTitle("Delete Saved Outfit")
+                    .setMessage(
+                        "Are you sure you want to delete this saved outfit?"
+                    )
+                    .setPositiveButton("Yes") { _, _ ->
+
+                        deleteSavedOutfit(outfit.id)
+                    }
+                    .setNegativeButton("No", null)
+                    .show()
+            }
+        )
+
+        // Default clothing grid
+        rvClothingGrid.layoutManager =
+            GridLayoutManager(this, 2)
 
         rvClothingGrid.adapter = adapter
 
@@ -244,6 +277,9 @@ class MainClosetActivity : AppCompatActivity() {
 
                     R.id.chipOuterwear ->
                         filterCategory("Outerwear")
+
+                    R.id.chipDresses ->
+                        filterCategory("Dresses")
 
                     R.id.chipMatchedOutfits ->
                         filterCategory("Matched Outfits")
@@ -307,6 +343,7 @@ class MainClosetActivity : AppCompatActivity() {
         // -----------------------------------------------------
 
         observeClothingFromRoom()
+        observeSavedOutfitsFromRoom()
     }
 
     // ---------------------------------------------------------
@@ -376,17 +413,65 @@ class MainClosetActivity : AppCompatActivity() {
     }
 
     // ---------------------------------------------------------
-    // 7. FILTER CLOTHING BY CATEGORY
+    // 7. FILTER CATEGORY
     // ---------------------------------------------------------
 
     private fun filterCategory(category: String) {
 
         currentCategory = category
 
+        if (category == "Matched Outfits") {
+
+            showSavedOutfits()
+
+        } else {
+
+            showClothingCategory(category)
+        }
+    }
+
+    // ---------------------------------------------------------
+    // 8. SHOW CLOTHING CATEGORY
+    // ---------------------------------------------------------
+
+    private fun showClothingCategory(category: String) {
+
+        if (rvClothingGrid.adapter !== adapter) {
+
+            rvClothingGrid.layoutManager =
+                GridLayoutManager(this, 2)
+
+            rvClothingGrid.adapter = adapter
+        }
+
         adapter.updateList(
             getFilteredItems(category)
         )
     }
+
+    // ---------------------------------------------------------
+    // 9. SHOW SAVED OUTFITS
+    // ---------------------------------------------------------
+
+    private fun showSavedOutfits() {
+
+        if (rvClothingGrid.adapter !== savedOutfitAdapter) {
+
+            rvClothingGrid.layoutManager =
+                LinearLayoutManager(this)
+
+            rvClothingGrid.adapter = savedOutfitAdapter
+        }
+
+        savedOutfitAdapter.updateData(
+            outfits = savedOutfits,
+            clothingItems = roomClothingItems
+        )
+    }
+
+    // ---------------------------------------------------------
+    // 10. GET FILTERED CLOTHING
+    // ---------------------------------------------------------
 
     private fun getFilteredItems(
         category: String
@@ -402,14 +487,14 @@ class MainClosetActivity : AppCompatActivity() {
     }
 
     // ---------------------------------------------------------
-    // 8. CONVERT ROOM CATEGORY TO DISPLAY CATEGORY
+    // 11. CONVERT ROOM CATEGORY
     // ---------------------------------------------------------
 
     private fun convertToDisplayCategory(
         category: String
     ): String {
 
-        return when (category.lowercase()) {
+        return when (category.trim().lowercase()) {
 
             "top", "shirts" -> "Shirts"
 
@@ -419,12 +504,14 @@ class MainClosetActivity : AppCompatActivity() {
 
             "outerwear" -> "Outerwear"
 
+            "dress", "dresses" -> "Dresses"
+
             else -> "Shirts"
         }
     }
 
     // ---------------------------------------------------------
-    // 9. LOAD CLOTHING FROM ROOM DATABASE
+    // 12. OBSERVE CLOTHING FROM ROOM
     // ---------------------------------------------------------
 
     private fun observeClothingFromRoom() {
@@ -438,6 +525,8 @@ class MainClosetActivity : AppCompatActivity() {
             clothingDatabase.clothingDao()
                 .getClothingByUser(userId)
                 .collectLatest { roomItems ->
+
+                    roomClothingItems = roomItems
 
                     userClothingList.clear()
 
@@ -454,21 +543,16 @@ class MainClosetActivity : AppCompatActivity() {
                         userClothingList.add(
                             ClothingItem(
                                 id = item.id.toString(),
-
                                 name = item.name,
-
                                 category = displayCategory,
-
                                 subCategory = item.subCategory,
-
                                 imageUri = localImageUri,
-
                                 targetGender = item.targetGender
                             )
                         )
                     }
 
-                    // Refresh visible items after database changes
+                    // Refresh the currently selected tab
                     filterCategory(currentCategory)
 
                     Log.d(
@@ -480,7 +564,88 @@ class MainClosetActivity : AppCompatActivity() {
     }
 
     // ---------------------------------------------------------
-    // 10. DELETE CLOTHING FROM ROOM DATABASE
+    // 13. OBSERVE SAVED OUTFITS FROM ROOM
+    // ---------------------------------------------------------
+
+    private fun observeSavedOutfitsFromRoom() {
+
+        val userId =
+            FirebaseAuth.getInstance().currentUser?.uid
+                ?: return
+
+        lifecycleScope.launch {
+
+            clothingDatabase.savedOutfitDao()
+                .getSavedOutfitsByUser(userId)
+                .collectLatest { outfits ->
+
+                    savedOutfits = outfits
+
+                    if (currentCategory == "Matched Outfits") {
+
+                        showSavedOutfits()
+                    }
+
+                    Log.d(
+                        "SAVED_OUTFITS",
+                        "Loaded ${outfits.size} saved outfits."
+                    )
+                }
+        }
+    }
+
+    // ---------------------------------------------------------
+    // 14. DELETE SAVED OUTFIT
+    // ---------------------------------------------------------
+
+    private fun deleteSavedOutfit(outfitId: Long) {
+
+        val userId =
+            FirebaseAuth.getInstance().currentUser?.uid
+                ?: return
+
+        lifecycleScope.launch {
+
+            try {
+
+                withContext(Dispatchers.IO) {
+
+                    clothingDatabase.savedOutfitDao()
+                        .deleteOutfit(
+                            outfitId = outfitId,
+                            userId = userId
+                        )
+                }
+
+                Toast.makeText(
+                    this@MainClosetActivity,
+                    "Outfit deleted successfully",
+                    Toast.LENGTH_SHORT
+                ).show()
+
+            } catch (e: Exception) {
+
+                if (e is CancellationException) {
+                    throw e
+                }
+
+                Log.e(
+                    "SAVED_OUTFITS",
+                    "Failed to delete saved outfit",
+                    e
+                )
+
+                Toast.makeText(
+                    this@MainClosetActivity,
+                    "Failed to delete outfit: ${e.message}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    // ---------------------------------------------------------
+    // 15. DELETE CLOTHING FROM ROOM
     // ---------------------------------------------------------
 
     private fun performDelete(itemId: Long?) {
@@ -508,7 +673,6 @@ class MainClosetActivity : AppCompatActivity() {
 
                     val dao = clothingDatabase.clothingDao()
 
-                    // Ensure this clothing belongs to the user
                     val clothing =
                         dao.getClothingById(itemId, userId)
 
@@ -518,17 +682,17 @@ class MainClosetActivity : AppCompatActivity() {
 
                     } else {
 
-                        // Delete database record first
                         val deletedRows =
                             dao.deleteClothing(itemId, userId)
 
                         if (deletedRows > 0) {
 
-                            // Delete the associated local image
                             val imageFile = File(clothing.imagePath)
 
                             if (imageFile.exists()) {
+
                                 if (!imageFile.delete()) {
+
                                     Log.w(
                                         "ROOM_DATABASE",
                                         "Could not delete image: ${imageFile.absolutePath}"
@@ -553,9 +717,6 @@ class MainClosetActivity : AppCompatActivity() {
                         Toast.LENGTH_SHORT
                     ).show()
 
-                    // No manual reload needed.
-                    // Room Flow automatically updates the grid.
-
                 } else {
 
                     Toast.makeText(
@@ -566,6 +727,10 @@ class MainClosetActivity : AppCompatActivity() {
                 }
 
             } catch (e: Exception) {
+
+                if (e is CancellationException) {
+                    throw e
+                }
 
                 Log.e(
                     "ROOM_DATABASE",

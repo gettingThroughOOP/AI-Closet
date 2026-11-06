@@ -2,13 +2,16 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#121212">
+    android:background="#121212"
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:padding="24dp">
+
+        <!-- TITLE -->
 
         <TextView
             android:layout_width="wrap_content"
@@ -19,6 +22,8 @@
             android:textStyle="bold"
             android:layout_marginBottom="24dp" />
 
+        <!-- WEATHER -->
+
         <TextView
             android:id="@+id/tvWeather"
             android:layout_width="match_parent"
@@ -27,6 +32,8 @@
             android:textColor="#FFFFFF"
             android:textSize="18sp"
             android:layout_marginBottom="20dp" />
+
+        <!-- LOCATION SELECTION -->
 
         <TextView
             android:layout_width="wrap_content"
@@ -61,6 +68,8 @@
 
         </RadioGroup>
 
+        <!-- CITY SEARCH -->
+
         <AutoCompleteTextView
             android:id="@+id/etCity"
             android:layout_width="match_parent"
@@ -70,6 +79,19 @@
             android:textColorHint="#888888"
             android:visibility="gone"
             android:layout_marginBottom="16dp" />
+
+        <!-- SELECTED LOCATION -->
+
+        <TextView
+            android:id="@+id/tvLocation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Location: --"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:layout_marginBottom="20dp" />
+
+        <!-- EVENT SELECTION -->
 
         <TextView
             android:layout_width="wrap_content"
@@ -85,12 +107,27 @@
             android:layout_height="50dp"
             android:layout_marginBottom="24dp" />
 
+        <!-- RECOMMEND BUTTON -->
+
         <Button
             android:id="@+id/btnRecommend"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Recommend Outfit"
             android:layout_marginBottom="28dp" />
+
+        <!-- RECOMMENDATION RESULT TITLE -->
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Recommended Outfit"
+            android:textColor="#FFFFFF"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="20dp" />
+
+        <!-- TOP -->
 
         <TextView
             android:id="@+id/tvTop"
@@ -101,14 +138,7 @@
             android:textSize="18sp"
             android:layout_marginBottom="12dp" />
 
-        <TextView
-            android:id="@+id/tvLocation"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Location: --"
-            android:textColor="#FFFFFF"
-            android:textSize="18sp"
-            android:layout_marginBottom="8dp" />
+        <!-- BOTTOM -->
 
         <TextView
             android:id="@+id/tvBottom"
@@ -119,6 +149,20 @@
             android:textSize="18sp"
             android:layout_marginBottom="12dp" />
 
+        <!-- DRESS -->
+
+        <TextView
+            android:id="@+id/tvDress"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Dress: -"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:layout_marginBottom="12dp"
+            android:visibility="gone" />
+
+        <!-- FOOTWEAR -->
+
         <TextView
             android:id="@+id/tvShoes"
             android:layout_width="match_parent"
@@ -128,13 +172,26 @@
             android:textSize="18sp"
             android:layout_marginBottom="12dp" />
 
+        <!-- OUTERWEAR -->
+
         <TextView
             android:id="@+id/tvOuterwear"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Outerwear: -"
             android:textColor="#FFFFFF"
-            android:textSize="18sp" />
+            android:textSize="18sp"
+            android:layout_marginBottom="24dp" />
+
+        <!-- SAVE OUTFIT BUTTON -->
+
+        <Button
+            android:id="@+id/btnSaveOutfit"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Save Outfit"
+            android:enabled="false"
+            android:layout_marginBottom="24dp" />
 
     </LinearLayout>
 

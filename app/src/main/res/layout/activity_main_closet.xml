@@ -69,6 +69,15 @@
                     android:text="Outerwear"
                     app:chipBackgroundColor="@color/cardview_dark_background"
                     android:textColor="#FFFFFF" />
+                
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipDresses"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Dresses"
+                    app:chipBackgroundColor="@color/cardview_dark_background"
+                    android:textColor="#FFFFFF" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipMatchedOutfits"

@@ -28,8 +28,10 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 
 import com.example.aiclosetapp.database.ClothingDatabase
+import com.example.aiclosetapp.database.SavedOutfitEntity
 import com.google.firebase.auth.FirebaseAuth
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -52,11 +54,13 @@ class RecommendationActivity : AppCompatActivity() {
     private lateinit var tvWeather: TextView
     private lateinit var spinnerEvent: Spinner
     private lateinit var btnRecommend: Button
+    private lateinit var btnSaveOutfit: Button
 
     private lateinit var tvTop: TextView
     private lateinit var tvBottom: TextView
     private lateinit var tvShoes: TextView
     private lateinit var tvOuterwear: TextView
+    private lateinit var tvDress: TextView
 
     private lateinit var radioLocationGroup: RadioGroup
     private lateinit var radioCurrentLocation: RadioButton
@@ -66,8 +70,17 @@ class RecommendationActivity : AppCompatActivity() {
     private lateinit var tvLocation: TextView
 
     private lateinit var clothingDatabase: ClothingDatabase
-
     private lateinit var locationManager: LocationManager
+
+    // ---------------------------------------------------------
+    // SAVED OUTFIT STATE
+    // ---------------------------------------------------------
+
+    private var currentOutfit: OutfitRecommendation? = null
+    private var currentWeather: WeatherInfo? = null
+    private var currentEvent: String? = null
+
+    private var isSavingOutfit = false
 
     private data class CityLocation(
         val name: String,
@@ -105,8 +118,9 @@ class RecommendationActivity : AppCompatActivity() {
                 val selectedEvent =
                     spinnerEvent.selectedItem.toString()
 
-                if (selectedEvent != "Select an event") {
-
+                if (selectedEvent != "Select an event" &&
+                    radioCurrentLocation.isChecked
+                ) {
                     requestCurrentLocation(
                         selectedEvent.lowercase()
                     )
@@ -141,11 +155,13 @@ class RecommendationActivity : AppCompatActivity() {
         tvWeather = findViewById(R.id.tvWeather)
         spinnerEvent = findViewById(R.id.spinnerEvent)
         btnRecommend = findViewById(R.id.btnRecommend)
+        btnSaveOutfit = findViewById(R.id.btnSaveOutfit)
 
         tvTop = findViewById(R.id.tvTop)
         tvBottom = findViewById(R.id.tvBottom)
         tvShoes = findViewById(R.id.tvShoes)
         tvOuterwear = findViewById(R.id.tvOuterwear)
+        tvDress = findViewById(R.id.tvDress)
 
         tvLocation = findViewById(R.id.tvLocation)
 
@@ -155,6 +171,8 @@ class RecommendationActivity : AppCompatActivity() {
 
         etCity = findViewById(R.id.etCity)
         etCity.threshold = 2
+
+        btnSaveOutfit.isEnabled = false
 
         // -----------------------------------------------------
         // CITY SEARCH
@@ -185,6 +203,8 @@ class RecommendationActivity : AppCompatActivity() {
                 selectedLocationLabel = null
 
                 searchJob?.cancel()
+
+                invalidateRecommendation()
 
                 if (query.length < 2) return
 
@@ -244,7 +264,7 @@ class RecommendationActivity : AppCompatActivity() {
 
                     } catch (e: Exception) {
 
-                        if (e is kotlinx.coroutines.CancellationException) {
+                        if (e is CancellationException) {
                             throw e
                         }
 
@@ -266,6 +286,8 @@ class RecommendationActivity : AppCompatActivity() {
         // -----------------------------------------------------
 
         radioLocationGroup.setOnCheckedChangeListener { _, checkedId ->
+
+            invalidateRecommendation()
 
             if (checkedId == R.id.radioChooseCity) {
 
@@ -337,6 +359,25 @@ class RecommendationActivity : AppCompatActivity() {
 
         spinnerEvent.adapter = eventAdapter
 
+        spinnerEvent.onItemSelectedListener =
+            object : android.widget.AdapterView.OnItemSelectedListener {
+
+                override fun onItemSelected(
+                    parent: android.widget.AdapterView<*>?,
+                    view: View?,
+                    position: Int,
+                    id: Long
+                ) {
+                    invalidateRecommendation()
+                }
+
+                override fun onNothingSelected(
+                    parent: android.widget.AdapterView<*>?
+                ) {
+                    invalidateRecommendation()
+                }
+            }
+
         // -----------------------------------------------------
         // RECOMMEND BUTTON
         // -----------------------------------------------------
@@ -358,6 +399,8 @@ class RecommendationActivity : AppCompatActivity() {
             }
 
             if (radioCurrentLocation.isChecked) {
+
+                invalidateRecommendation()
 
                 checkLocationPermission(
                     selectedEvent.lowercase()
@@ -387,6 +430,30 @@ class RecommendationActivity : AppCompatActivity() {
                     event = selectedEvent.lowercase()
                 )
             }
+        }
+
+        // -----------------------------------------------------
+        // SAVE OUTFIT BUTTON
+        // -----------------------------------------------------
+
+        btnSaveOutfit.setOnClickListener {
+
+            saveCurrentOutfit()
+        }
+    }
+
+    // ---------------------------------------------------------
+    // CLEAR PREVIOUS RECOMMENDATION
+    // ---------------------------------------------------------
+
+    private fun invalidateRecommendation() {
+
+        currentOutfit = null
+        currentWeather = null
+        currentEvent = null
+
+        if (::btnSaveOutfit.isInitialized) {
+            btnSaveOutfit.isEnabled = false
         }
     }
 
@@ -430,6 +497,7 @@ class RecommendationActivity : AppCompatActivity() {
     private fun requestCurrentLocation(event: String) {
 
         recommendationJob?.cancel()
+        invalidateRecommendation()
 
         recommendationJob = lifecycleScope.launch {
 
@@ -464,7 +532,7 @@ class RecommendationActivity : AppCompatActivity() {
 
             } catch (e: Exception) {
 
-                if (e is kotlinx.coroutines.CancellationException) {
+                if (e is CancellationException) {
                     throw e
                 }
 
@@ -697,6 +765,7 @@ class RecommendationActivity : AppCompatActivity() {
     ) {
 
         recommendationJob?.cancel()
+        invalidateRecommendation()
 
         recommendationJob = lifecycleScope.launch {
 
@@ -712,7 +781,7 @@ class RecommendationActivity : AppCompatActivity() {
 
             } catch (e: Exception) {
 
-                if (e is kotlinx.coroutines.CancellationException) {
+                if (e is CancellationException) {
                     throw e
                 }
 
@@ -770,6 +839,17 @@ class RecommendationActivity : AppCompatActivity() {
                 .first()
         }
 
+        if (closet.isEmpty()) {
+
+            Toast.makeText(
+                this,
+                "Your closet is empty. Please add clothing first.",
+                Toast.LENGTH_LONG
+            ).show()
+
+            return
+        }
+
         val outfit = OutfitRecommender.recommendOutfit(
             weather = weather,
             closet = closet,
@@ -779,11 +859,27 @@ class RecommendationActivity : AppCompatActivity() {
         tvWeather.text =
             "Weather: ${"%.1f".format(weather.temperature)}°F"
 
-        tvTop.text =
-            "Top: ${outfit.top?.name ?: "None"}"
+        if (outfit.dress != null) {
 
-        tvBottom.text =
-            "Bottom: ${outfit.bottom?.name ?: "None"}"
+            tvTop.visibility = View.GONE
+            tvBottom.visibility = View.GONE
+
+            tvDress.visibility = View.VISIBLE
+            tvDress.text = "Dress: ${outfit.dress.name}"
+
+        } else {
+
+            tvDress.visibility = View.GONE
+
+            tvTop.visibility = View.VISIBLE
+            tvBottom.visibility = View.VISIBLE
+
+            tvTop.text =
+                "Top: ${outfit.top?.name ?: "None"}"
+
+            tvBottom.text =
+                "Bottom: ${outfit.bottom?.name ?: "None"}"
+        }
 
         tvShoes.text =
             "Shoes: ${outfit.shoes?.name ?: "None"}"
@@ -791,13 +887,128 @@ class RecommendationActivity : AppCompatActivity() {
         tvOuterwear.text =
             "Outerwear: ${outfit.outerwear?.name ?: "None"}"
 
-        if (closet.isEmpty()) {
+        // Store current recommendation for saving
+        currentOutfit = outfit
+        currentWeather = weather
+        currentEvent = event
+
+        val hasMainClothing =
+            outfit.dress != null ||
+                    (outfit.top != null && outfit.bottom != null)
+
+        btnSaveOutfit.isEnabled =
+            hasMainClothing && !isSavingOutfit
+    }
+
+    // ---------------------------------------------------------
+    // SAVE CURRENT OUTFIT TO ROOM
+    // ---------------------------------------------------------
+
+    private fun saveCurrentOutfit() {
+
+        if (isSavingOutfit) return
+
+        val outfit = currentOutfit
+        val weather = currentWeather
+        val event = currentEvent
+
+        if (outfit == null || weather == null || event == null) {
 
             Toast.makeText(
                 this,
-                "Your closet is empty. Please add clothing first.",
-                Toast.LENGTH_LONG
+                "Please generate an outfit recommendation first.",
+                Toast.LENGTH_SHORT
             ).show()
+
+            return
+        }
+
+        val hasMainClothing =
+            outfit.dress != null ||
+                    (outfit.top != null && outfit.bottom != null)
+
+        if (!hasMainClothing) {
+
+            Toast.makeText(
+                this,
+                "The recommended outfit is incomplete.",
+                Toast.LENGTH_SHORT
+            ).show()
+
+            return
+        }
+
+        val userId =
+            FirebaseAuth.getInstance().currentUser?.uid
+
+        if (userId == null) {
+
+            Toast.makeText(
+                this,
+                "Please log in first.",
+                Toast.LENGTH_SHORT
+            ).show()
+
+            return
+        }
+
+        val savedOutfit = SavedOutfitEntity(
+            userId = userId,
+            topId = if (outfit.dress != null) null else outfit.top?.id,
+            bottomId = if (outfit.dress != null) null else outfit.bottom?.id,
+            shoesId = outfit.shoes?.id,
+            outerwearId = outfit.outerwear?.id,
+            dressId = outfit.dress?.id,
+            event = event,
+            temperature = weather.temperature
+        )
+
+        lifecycleScope.launch {
+
+            isSavingOutfit = true
+            btnSaveOutfit.isEnabled = false
+
+            try {
+
+                withContext(Dispatchers.IO) {
+
+                    clothingDatabase.savedOutfitDao()
+                        .insertOutfit(savedOutfit)
+                }
+
+                Toast.makeText(
+                    this@RecommendationActivity,
+                    "Outfit saved successfully!",
+                    Toast.LENGTH_SHORT
+                ).show()
+
+            } catch (e: Exception) {
+
+                if (e is CancellationException) {
+                    throw e
+                }
+
+                Log.e(
+                    "SAVE_OUTFIT",
+                    "Failed to save outfit",
+                    e
+                )
+
+                Toast.makeText(
+                    this@RecommendationActivity,
+                    "Failed to save outfit: ${e.message}",
+                    Toast.LENGTH_LONG
+                ).show()
+
+            } finally {
+
+                isSavingOutfit = false
+
+                btnSaveOutfit.isEnabled =
+                    currentOutfit != null &&
+                            currentWeather != null &&
+                            currentEvent != null
+            }
         }
     }
 }

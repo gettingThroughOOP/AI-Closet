@@ -17,19 +17,43 @@ OUTPUT_DIR = "onnx_conversion/clip_image_encoder"
 ATTRIBUTE_LABELS = {
 
     "subcategory": [
+        # Shirts
         "t-shirt",
         "button-up shirt",
-        "hoodie",
+        "blouse",
+        "polo shirt",
         "sweater",
-        "jacket",
-        "coat",
+        "tank top",
+
+        # Bottoms
         "jeans",
         "pants",
         "shorts",
         "skirt",
-        "dress",
+        "leggings",
+        "sweatpants",
+
+        # Footwear
         "sneakers",
-        "boots"
+        "boots",
+        "dress shoes",
+        "loafers",
+        "high heels",
+        "sandals",
+        "flats",
+
+        # Outerwear
+        "hoodie",
+        "jacket",
+        "coat",
+        "blazer",
+        "cardigan",
+        "puffer jacket",
+
+        # Dresses
+        "dress",
+        "formal dress",
+        "casual dress"
     ],
 
     "style": [

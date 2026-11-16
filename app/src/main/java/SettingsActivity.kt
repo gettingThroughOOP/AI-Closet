@@ -18,16 +18,14 @@ class SettingsActivity : AppCompatActivity() {
         val btnAbout = findViewById<MaterialButton>(R.id.btnAbout)
         val btnSignOut = findViewById<Button>(R.id.btnSignOut)
 
-        btnAccount.setOnClickListener {
-            Toast.makeText(this, "Will Finish this later.", Toast.LENGTH_SHORT).show()
+        btnAbout.setOnClickListener {
+            val intent = Intent(this, AboutActivity::class.java)
+            startActivity(intent)
         }
 
         btnTutorial.setOnClickListener {
-            Toast.makeText(this, "Will Finish this later.", Toast.LENGTH_SHORT).show()
-        }
-
-        btnAbout.setOnClickListener {
-            Toast.makeText(this, "Will Finish this later.", Toast.LENGTH_SHORT).show()
+            val intent = Intent(this, TutorialActivity::class.java)
+            startActivity(intent)
         }
 
         btnSignOut.setOnClickListener {

@@ -182,6 +182,8 @@ class MainClosetActivity : AppCompatActivity() {
             return
         }
 
+
+
         clothingDatabase =
             ClothingDatabase.getDatabase(applicationContext)
 
@@ -222,6 +224,7 @@ class MainClosetActivity : AppCompatActivity() {
                     .show()
             }
         )
+
 
         // -----------------------------------------------------
         // SAVED OUTFIT ADAPTER
@@ -344,6 +347,27 @@ class MainClosetActivity : AppCompatActivity() {
 
         observeClothingFromRoom()
         observeSavedOutfitsFromRoom()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateWardrobeTitle()
+    }
+
+    private fun updateWardrobeTitle() {
+        val toolbar = findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.toolbar)
+        val rawName = FirebaseAuth.getInstance().currentUser?.displayName?.trim().orEmpty()
+
+        toolbar.title = if (rawName.isNotEmpty()) {
+            val possessive = if (rawName.endsWith("s", ignoreCase = true)) {
+                "$rawName'"
+            } else {
+                "$rawName's"
+            }
+            "$possessive Wardrobe"
+        } else {
+            "My Wardrobe"
+        }
     }
 
     // ---------------------------------------------------------

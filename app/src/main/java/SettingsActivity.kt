@@ -3,9 +3,9 @@ package com.example.aiclosetapp
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
+import com.google.firebase.auth.FirebaseAuth
 
 class SettingsActivity : AppCompatActivity() {
 
@@ -18,6 +18,11 @@ class SettingsActivity : AppCompatActivity() {
         val btnAbout = findViewById<MaterialButton>(R.id.btnAbout)
         val btnSignOut = findViewById<Button>(R.id.btnSignOut)
 
+        btnAccount.setOnClickListener {
+            val intent = Intent(this, AccountSettingsActivity::class.java)
+            startActivity(intent)
+        }
+
         btnAbout.setOnClickListener {
             val intent = Intent(this, AboutActivity::class.java)
             startActivity(intent)
@@ -29,6 +34,7 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         btnSignOut.setOnClickListener {
+            FirebaseAuth.getInstance().signOut()
             val intent = Intent(this, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
             }

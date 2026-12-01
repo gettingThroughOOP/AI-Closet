@@ -274,13 +274,15 @@ class ClipImageClassifier(private val context: Context) : AutoCloseable {
 
         return when (subcategory.trim().lowercase()) {
 
-            // Shirts (6)
+            // Tops (8)
             "t-shirt",
             "shirt",
             "button-up shirt",
             "blouse",
             "polo shirt",
             "sweater",
+            "sweatshirt",
+            "hoodie",
             "tank top" -> "top"
 
             // Bottoms (6)
@@ -291,22 +293,25 @@ class ClipImageClassifier(private val context: Context) : AutoCloseable {
             "leggings",
             "sweatpants" -> "bottom"
 
-            // Footwear (7)
+            // Footwear (8)
             "sneakers",
             "boots",
             "dress shoes",
             "loafers",
             "high heels",
             "sandals",
-            "flats" -> "footwear"
+            "flats",
+            "slippers" -> "footwear"
 
-            // Outerwear (6)
+            // Outerwear (8)
             "jacket",
             "coat",
-            "hoodie",
             "blazer",
             "cardigan",
-            "puffer jacket" -> "outerwear"
+            "puffer jacket",
+            "windbreaker",
+            "zip-up hoodie",
+            "vest" -> "outerwear"
 
             // Dresses (3)
             "dress",

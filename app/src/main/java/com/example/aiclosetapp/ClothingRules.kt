@@ -125,7 +125,18 @@ object ClothingRules {
             "fall", "winter"
         )
 
-        // 1. Clothing types strongly associated with cold weather
+        val transitionalSeasons = listOf(
+            "spring", "fall"
+        )
+
+        val coolSeasons = listOf(
+            "spring", "fall", "winter"
+        )
+
+        // --------------------------------------------------
+        // 1. Cold-weather clothing
+        // --------------------------------------------------
+
         if (sub in listOf(
                 "coat",
                 "puffer jacket",
@@ -135,28 +146,79 @@ object ClothingRules {
             return coldSeasons
         }
 
-        // 2. Transitional outerwear
+        // --------------------------------------------------
+        // 2. Warm tops
+        // --------------------------------------------------
+
         if (sub in listOf(
                 "hoodie",
-                "jacket",
-                "cardigan",
-                "blazer"
+                "sweatshirt"
             )
         ) {
-            return listOf("spring", "fall", "winter")
+            return coolSeasons
         }
 
-        // 3. Summer-oriented clothing
+        // --------------------------------------------------
+        // 3. Transitional outerwear
+        // --------------------------------------------------
+
+        if (sub in listOf(
+                "jacket",
+                "cardigan",
+                "blazer",
+                "zip-up hoodie"
+            )
+        ) {
+            return coolSeasons
+        }
+
+        if (sub == "windbreaker") {
+            return transitionalSeasons
+        }
+
+        // --------------------------------------------------
+        // 4. Vests
+        // --------------------------------------------------
+
+        if (sub == "vest") {
+
+            return when (mat) {
+
+                "wool",
+                "knit",
+                "thick wool clothing",
+                "knitted clothing" ->
+                    coldSeasons
+
+                "cotton",
+                "linen",
+                "lightweight cotton clothing",
+                "linen clothing" ->
+                    warmSeasons
+
+                else ->
+                    transitionalSeasons
+            }
+        }
+
+        // --------------------------------------------------
+        // 5. Summer-oriented clothing
+        // --------------------------------------------------
+
         if (sub in listOf(
                 "shorts",
                 "tank top",
-                "sandals"
+                "sandals",
+                "slippers"
             )
         ) {
             return warmSeasons
         }
 
-        // 4. Athletic and lightweight bottoms
+        // --------------------------------------------------
+        // 6. Athletic bottoms
+        // --------------------------------------------------
+
         if (sub in listOf(
                 "leggings",
                 "sweatpants"
@@ -165,9 +227,12 @@ object ClothingRules {
             return allSeasons
         }
 
-        // 5. Footwear
+        // --------------------------------------------------
+        // 7. Footwear
+        // --------------------------------------------------
+
         if (sub == "boots") {
-            return listOf("spring", "fall", "winter")
+            return coolSeasons
         }
 
         if (sub in listOf(
@@ -181,7 +246,10 @@ object ClothingRules {
             return allSeasons
         }
 
-        // 6. Material-based adjustments
+        // --------------------------------------------------
+        // 8. Material-based estimation
+        // --------------------------------------------------
+
         if (mat in listOf(
                 "wool",
                 "knit",
@@ -194,16 +262,19 @@ object ClothingRules {
 
         if (mat in listOf(
                 "linen",
-                "linen clothing",
-                "lightweight cotton clothing"
+                "linen clothing"
             )
         ) {
             return warmSeasons
         }
 
-        // 7. Sleeve-based seasonal estimation
+        // --------------------------------------------------
+        // 9. Sleeve-based seasonal estimation
+        // --------------------------------------------------
+
         if (sub in listOf(
                 "t-shirt",
+                "shirt",
                 "button-up shirt",
                 "blouse",
                 "polo shirt",
@@ -212,7 +283,9 @@ object ClothingRules {
                 "casual dress"
             )
         ) {
+
             when (sleeve) {
+
                 "sleeveless",
                 "sleeveless clothing" ->
                     return listOf("summer")
@@ -223,11 +296,14 @@ object ClothingRules {
 
                 "long",
                 "long sleeve clothing" ->
-                    return listOf("spring", "fall")
+                    return transitionalSeasons
             }
         }
 
-        // 8. Everyday clothing
+        // --------------------------------------------------
+        // 10. Everyday bottoms
+        // --------------------------------------------------
+
         if (sub in listOf(
                 "jeans",
                 "pants",
@@ -235,6 +311,18 @@ object ClothingRules {
             )
         ) {
             return allSeasons
+        }
+
+        // --------------------------------------------------
+        // 11. Lightweight cotton fallback
+        // --------------------------------------------------
+
+        if (mat in listOf(
+                "cotton",
+                "lightweight cotton clothing"
+            )
+        ) {
+            return warmSeasons
         }
 
         return allSeasons

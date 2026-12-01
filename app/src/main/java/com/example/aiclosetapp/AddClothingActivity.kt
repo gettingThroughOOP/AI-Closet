@@ -35,6 +35,7 @@ class AddClothingActivity : AppCompatActivity() {
     private lateinit var spinnerSubCategory: Spinner
     private lateinit var btnSaveItem: Button
     private lateinit var btnRetakePhoto: Button
+    private lateinit var tvAiAnalysis: TextView
 
     private var imageUriString: String? = null
 
@@ -42,7 +43,7 @@ class AddClothingActivity : AppCompatActivity() {
     private var aiPredictions: Map<String, Any?> = emptyMap()
 
     private val categories = arrayOf(
-        "Shirts",
+        "Tops",
         "Bottoms",
         "Footwear",
         "Outerwear",
@@ -50,12 +51,15 @@ class AddClothingActivity : AppCompatActivity() {
     )
 
     private val subCategoryMap = mapOf(
-        "Shirts" to arrayOf(
+
+        "Tops" to arrayOf(
             "T-Shirt",
-            "Dress Shirt",
+            "Shirt",
             "Blouse",
             "Polo Shirt",
             "Sweater",
+            "Sweatshirt",
+            "Hoodie",
             "Tank Top"
         ),
 
@@ -75,16 +79,19 @@ class AddClothingActivity : AppCompatActivity() {
             "Loafers",
             "High Heels",
             "Sandals",
-            "Flats"
+            "Flats",
+            "Slippers"
         ),
 
         "Outerwear" to arrayOf(
             "Jacket",
             "Coat",
-            "Hoodie",
             "Blazer",
             "Cardigan",
-            "Puffer Jacket"
+            "Puffer Jacket",
+            "Windbreaker",
+            "Zip-Up Hoodie",
+            "Vest"
         ),
 
         "Dresses" to arrayOf(
@@ -109,6 +116,7 @@ class AddClothingActivity : AppCompatActivity() {
         spinnerSubCategory = findViewById(R.id.spinnerSubCategory)
         btnSaveItem = findViewById(R.id.btnSaveItem)
         btnRetakePhoto = findViewById(R.id.btnRetakePhoto)
+        tvAiAnalysis = findViewById(R.id.tvAiAnalysis)
 
         setupCategorySpinner()
 
@@ -299,6 +307,8 @@ class AddClothingActivity : AppCompatActivity() {
                             category,
                             subcategory
                         )
+
+                        displayAiAnalysis(predictions)
                     }
                 }
 
@@ -316,6 +326,8 @@ class AddClothingActivity : AppCompatActivity() {
 
                         btnSaveItem.isEnabled = true
 
+                        tvAiAnalysis.text = "AI analysis unavailable."
+
                         Toast.makeText(
                             this@AddClothingActivity,
                             "AI analysis failed: ${e.message}",
@@ -332,6 +344,79 @@ class AddClothingActivity : AppCompatActivity() {
     // 4. APPLY AI RESULTS TO SPINNERS
     // ---------------------------------------------------------
 
+    private fun displayAiAnalysis(
+        predictions: Map<String, Any?>
+    ) {
+
+        fun formatValue(value: Any?): String {
+
+            val text = value?.toString()?.trim().orEmpty()
+
+            if (text.isBlank() || text == "unknown") {
+                return "Unknown"
+            }
+
+            return text.replaceFirstChar {
+                it.uppercase()
+            }
+        }
+
+        val category = predictions["category"]
+            ?.toString()
+            ?.trim()
+            ?.lowercase()
+
+        val sleeve = if (
+            category in setOf(
+                "top",
+                "tops",
+                "shirts",
+                "outerwear",
+                "dress",
+                "dresses"
+            )
+        ) {
+            when (
+                predictions["sleeve_length"]
+                    ?.toString()
+                    ?.lowercase()
+            ) {
+                "short" -> "Short Sleeve"
+                "long" -> "Long Sleeve"
+                "sleeveless" -> "Sleeveless"
+                else -> "Unknown"
+            }
+        } else {
+            "N/A"
+        }
+
+        val secondaryColor =
+            predictions["secondary_color"]
+                ?.toString()
+                ?.takeIf { it.isNotBlank() }
+
+        val season = ClothingRules.estimateSeason(
+            subcategory =
+                predictions["subcategory"] as? String ?: "",
+            sleeveLength =
+                predictions["sleeve_length"] as? String ?: "",
+            material =
+                predictions["material"] as? String ?: ""
+        ).joinToString(", ") {
+            formatValue(it)
+        }
+
+        tvAiAnalysis.text = """
+        Color: ${formatValue(predictions["color"])}
+        Secondary Color: ${secondaryColor?.let { formatValue(it) } ?: "None"}
+        Style: ${formatValue(predictions["style"])}
+        Pattern: ${formatValue(predictions["pattern"])}
+        Sleeve Length: $sleeve
+        Material: ${formatValue(predictions["material"])}
+        Formality: ${formatValue(predictions["formality"])}
+        Estimated Season: $season
+    """.trimIndent()
+    }
     private fun setDetectedCategory(
         category: String,
         subCategory: String
@@ -342,14 +427,16 @@ class AddClothingActivity : AppCompatActivity() {
 
         val displayCategory = when (normalizedSubCategory) {
 
-            // Shirts
+            // Tops
             "t-shirt",
             "button-up shirt",
             "shirt",
             "blouse",
             "polo shirt",
             "sweater",
-            "tank top" -> "Shirts"
+            "sweatshirt",
+            "hoodie",
+            "tank top" -> "Tops"
 
             // Bottoms
             "jeans",
@@ -366,15 +453,18 @@ class AddClothingActivity : AppCompatActivity() {
             "loafers",
             "high heels",
             "sandals",
-            "flats" -> "Footwear"
+            "flats",
+            "slippers" -> "Footwear"
 
             // Outerwear
-            "hoodie",
             "jacket",
             "coat",
             "blazer",
             "cardigan",
-            "puffer jacket" -> "Outerwear"
+            "puffer jacket",
+            "windbreaker",
+            "zip-up hoodie",
+            "vest" -> "Outerwear"
 
             // Dresses
             "dress",
@@ -382,27 +472,37 @@ class AddClothingActivity : AppCompatActivity() {
             "casual dress" -> "Dresses"
 
             else -> when (category.trim().lowercase()) {
-                "top", "shirts" -> "Shirts"
+
+                "top", "tops", "shirts" -> "Tops"
+
                 "bottom", "bottoms" -> "Bottoms"
+
                 "footwear", "shoes" -> "Footwear"
+
                 "outerwear" -> "Outerwear"
+
                 "dress", "dresses" -> "Dresses"
-                else -> "Shirts"
+
+                else -> "Tops"
             }
         }
 
         val targetSubCategory = when (normalizedSubCategory) {
 
+            // Tops
             "t-shirt" -> "T-Shirt"
 
             "button-up shirt",
-            "shirt" -> "Dress Shirt"
+            "shirt" -> "Shirt"
 
             "blouse" -> "Blouse"
             "polo shirt" -> "Polo Shirt"
             "sweater" -> "Sweater"
+            "sweatshirt" -> "Sweatshirt"
+            "hoodie" -> "Hoodie"
             "tank top" -> "Tank Top"
 
+            // Bottoms
             "jeans" -> "Jeans"
             "pants" -> "Pants"
             "shorts" -> "Shorts"
@@ -410,6 +510,7 @@ class AddClothingActivity : AppCompatActivity() {
             "leggings" -> "Leggings"
             "sweatpants" -> "Sweatpants"
 
+            // Footwear
             "sneakers" -> "Sneakers"
             "boots" -> "Boots"
             "dress shoes" -> "Dress Shoes"
@@ -417,14 +518,19 @@ class AddClothingActivity : AppCompatActivity() {
             "high heels" -> "High Heels"
             "sandals" -> "Sandals"
             "flats" -> "Flats"
+            "slippers" -> "Slippers"
 
-            "hoodie" -> "Hoodie"
+            // Outerwear
             "jacket" -> "Jacket"
             "coat" -> "Coat"
             "blazer" -> "Blazer"
             "cardigan" -> "Cardigan"
             "puffer jacket" -> "Puffer Jacket"
+            "windbreaker" -> "Windbreaker"
+            "zip-up hoodie" -> "Zip-Up Hoodie"
+            "vest" -> "Vest"
 
+            // Dresses
             "dress" -> "Dress"
             "formal dress" -> "Formal Dress"
             "casual dress" -> "Casual Dress"
@@ -457,16 +563,18 @@ class AddClothingActivity : AppCompatActivity() {
 
         val currentItems =
             (0 until spinnerSubCategory.count).map {
+
                 spinnerSubCategory
                     .getItemAtPosition(it)
                     .toString()
             }
 
         if (currentItems != subCategories.toList()) {
+
             spinnerSubCategory.adapter =
                 createWhiteTextAdapter(subCategories)
         }
-        
+
         val subCategoryPosition =
             subCategories.indexOfFirst {
 
@@ -539,7 +647,7 @@ class AddClothingActivity : AppCompatActivity() {
         // Preserve existing category naming for Room
         val clothingCategory = when (selectedCategory) {
 
-            "Shirts" -> "top"
+            "Tops", "Shirts" -> "top"
             "Bottoms" -> "bottom"
             "Footwear" -> "footwear"
             "Outerwear" -> "outerwear"
@@ -555,7 +663,9 @@ class AddClothingActivity : AppCompatActivity() {
             "T-Shirt" -> "t-shirt"
 
             // Preserve compatibility with previously saved items
-            "Dress Shirt" -> "shirt"
+            "Shirt",
+            "Dress Shirt",
+            "Button-Up Shirt" -> "shirt"
 
             else -> selectedSubCategory
                 .trim()

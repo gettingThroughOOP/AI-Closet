@@ -18,7 +18,8 @@
             android:layout_height="?attr/actionBarSize"
             app:title="My Wardrobe"
             app:titleTextColor="#FFD700"
-            app:menu="@menu/menu_main_closet" />
+            app:menu="@menu/menu_main_closet"
+            android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar" />
 
         <HorizontalScrollView
             android:layout_width="match_parent"

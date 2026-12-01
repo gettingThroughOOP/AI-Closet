@@ -1,3 +1,4 @@
+
 import json
 import os
 
@@ -11,21 +12,23 @@ OUTPUT_DIR = "onnx_conversion/clip_image_encoder"
 
 
 # ------------------------------------------
-# Classification candidates from matching.py
+# 1. Classification candidates
 # ------------------------------------------
 
 ATTRIBUTE_LABELS = {
 
     "subcategory": [
-        # Shirts
+        # Tops (8)
         "t-shirt",
         "button-up shirt",
         "blouse",
         "polo shirt",
         "sweater",
+        "sweatshirt",
+        "hoodie",
         "tank top",
 
-        # Bottoms
+        # Bottoms (6)
         "jeans",
         "pants",
         "shorts",
@@ -33,7 +36,7 @@ ATTRIBUTE_LABELS = {
         "leggings",
         "sweatpants",
 
-        # Footwear
+        # Footwear (8)
         "sneakers",
         "boots",
         "dress shoes",
@@ -41,16 +44,19 @@ ATTRIBUTE_LABELS = {
         "high heels",
         "sandals",
         "flats",
+        "slippers",
 
-        # Outerwear
-        "hoodie",
+        # Outerwear (8)
         "jacket",
         "coat",
         "blazer",
         "cardigan",
         "puffer jacket",
+        "windbreaker",
+        "zip-up hoodie",
+        "vest",
 
-        # Dresses
+        # Dresses (3)
         "dress",
         "formal dress",
         "casual dress"
@@ -91,6 +97,150 @@ ATTRIBUTE_LABELS = {
 }
 
 
+# ------------------------------------------
+# 2. Enhanced subcategory prompts
+# ------------------------------------------
+
+SUBCATEGORY_PROMPTS = {
+
+    # Tops (8)
+
+    "t-shirt":
+        "a casual collarless t-shirt made of jersey fabric",
+
+    "button-up shirt":
+        "a collared shirt with a full-length button front",
+
+    "blouse":
+        "a lightweight blouse with a loose and elegant design",
+
+    "polo shirt":
+        "a polo shirt with a collar and a short button placket",
+
+    "sweater":
+        "a knitted pullover sweater with a closed front and no front opening",
+
+    "sweatshirt":
+        "a collarless crewneck sweatshirt made of jersey or fleece fabric",
+
+    "hoodie":
+        "a pullover sweatshirt with a hood and no full-length front zipper",
+
+    "tank top":
+        "a sleeveless top with shoulder straps and no sleeves",
+
+
+    # Bottoms (6)
+
+    "jeans":
+        "a pair of long denim jeans",
+
+    "pants":
+        "a pair of long trousers made of non-denim fabric",
+
+    "shorts":
+        "a pair of short pants ending around or above the knees",
+
+    "skirt":
+        "a skirt hanging from the waist without separate pant legs",
+
+    "leggings":
+        "a pair of tight-fitting stretchy leggings",
+
+    "sweatpants":
+        "a pair of soft casual sweatpants with an elastic waistband",
+
+
+    # Footwear (8)
+
+    "sneakers":
+        "a pair of casual athletic sneakers with rubber soles",
+
+    "boots":
+        "a pair of boots covering the ankle or lower leg",
+
+    "dress shoes":
+        "a pair of formal leather dress shoes",
+
+    "loafers":
+        "a pair of slip-on loafers without shoelaces",
+
+    "high heels":
+        "a pair of shoes with raised high heels",
+
+    "sandals":
+        "a pair of open-toe sandals with straps",
+
+    "flats":
+        "a pair of low-profile flat shoes without raised heels",
+
+    "slippers":
+        "a pair of casual slip-on slippers or slides with an open back",
+
+
+    # Outerwear (8)
+
+    "jacket":
+        "a regular outerwear jacket with a front opening",
+
+    "coat":
+        "a long outerwear coat extending below the hips",
+
+    "blazer":
+        "a tailored blazer with lapels and front buttons",
+
+    "cardigan":
+        "a knitted cardigan with an open front or a full-length button front",
+
+    "puffer jacket":
+        "a padded puffer jacket with thick quilted sections",
+
+    "windbreaker":
+        "a thin lightweight windbreaker jacket made of nylon or synthetic shell fabric",
+
+    "zip-up hoodie":
+        "a hooded sweatshirt with a full-length front zipper",
+
+    "vest":
+        "a sleeveless outerwear vest worn over another garment",
+
+
+    # Dresses (3)
+
+    "dress":
+        "a one-piece dress combining a top and a skirt",
+
+    "formal dress":
+        "an elegant formal dress for special occasions",
+
+    "casual dress":
+        "a relaxed everyday casual dress"
+}
+
+
+# ------------------------------------------
+# 3. Generate text prompts
+# ------------------------------------------
+
+def generate_prompts(attribute, labels):
+
+    if attribute == "subcategory":
+
+        return [
+            f"a photo of {SUBCATEGORY_PROMPTS[label]}"
+            for label in labels
+        ]
+
+    return [
+        f"a photo of {label}"
+        for label in labels
+    ]
+
+
+# ------------------------------------------
+# 4. Export text embeddings
+# ------------------------------------------
+
 def main():
 
     os.makedirs(OUTPUT_DIR, exist_ok=True)
@@ -113,10 +263,11 @@ def main():
 
         print(f"Processing {attribute}...")
 
-        prompts = [
-            f"a photo of {label}"
-            for label in labels
-        ]
+        # Generate attribute-specific prompts
+        prompts = generate_prompts(
+            attribute,
+            labels
+        )
 
         inputs = tokenizer(
             prompts,

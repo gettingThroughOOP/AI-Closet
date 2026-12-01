@@ -183,7 +183,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Partner 1 Name"
+                        android:text="Yeojin Jung"
                         android:textColor="#FFFFFF"
                         android:textSize="17sp"
                         android:textStyle="bold" />
@@ -201,7 +201,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:lineSpacingExtra="2dp"
-                        android:text="Short bio here—specializing in CLIP image classification, outfit pairing algorithms, and smart tagging."
+                        android:text="Computer Science B.S. candidate (Class of 2026) focused on artificial intelligence and computer vision. Led the development of on-device AI clothing classification using CLIP and ONNX, as well as weather- and event-based outfit recommendation algorithms."
                         android:textColor="#B0B0B0"
                         android:textSize="13sp" />
                 </LinearLayout>

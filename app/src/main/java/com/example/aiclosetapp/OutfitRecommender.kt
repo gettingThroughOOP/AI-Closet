@@ -620,8 +620,16 @@ object OutfitRecommender {
     private const val CANDIDATE_LIMIT = 5
 
     private val neutralColors = setOf(
-        "black", "white", "gray", "grey", "beige",
-        "cream", "ivory", "navy"
+        "black",
+        "charcoal",
+        "gray",
+        "grey",
+        "light gray",
+        "white",
+        "ivory",
+        "cream",
+        "beige",
+        "navy"
     )
 
     private val warmMaterials = setOf(
@@ -956,24 +964,233 @@ object OutfitRecommender {
     // 9. COLOR COMPATIBILITY
     // ---------------------------------------------------------
 
+    // Group related shades while preserving detailed colors.
+    private val colorFamilies = mapOf(
+
+        "black" to "black",
+
+        "charcoal" to "gray",
+        "gray" to "gray",
+        "grey" to "gray",
+        "light gray" to "gray",
+
+        "white" to "white",
+        "ivory" to "white",
+        "cream" to "white",
+
+        "beige" to "beige",
+
+        "navy" to "blue",
+        "blue" to "blue",
+        "light blue" to "blue",
+        "sky blue" to "blue",
+
+        "teal" to "teal",
+
+        "dark brown" to "brown",
+        "brown" to "brown",
+        "light brown" to "brown",
+        "camel" to "brown",
+
+        "red" to "red",
+        "burgundy" to "red",
+
+        "pink" to "pink",
+        "light pink" to "pink",
+        "coral" to "pink",
+
+        "green" to "green",
+        "dark green" to "green",
+        "olive" to "green",
+        "mint" to "green",
+
+        "yellow" to "yellow",
+        "orange" to "orange",
+
+        "purple" to "purple",
+        "lavender" to "purple"
+    )
+
+    // Soft and muted colors are generally easier to combine.
+    private val softColors = setOf(
+        "light blue",
+        "sky blue",
+        "light pink",
+        "lavender",
+        "mint",
+        "light gray",
+        "cream",
+        "ivory",
+        "beige",
+        "light brown",
+        "camel"
+    )
+
+    private val earthToneColors = setOf(
+        "beige",
+        "cream",
+        "ivory",
+        "brown",
+        "dark brown",
+        "light brown",
+        "camel",
+        "olive",
+        "dark green"
+    )
+
+    // Specific shade combinations.
+    private val preferredColorPairs = setOf(
+
+        // Navy combinations
+        setOf("navy", "cream"),
+        setOf("navy", "ivory"),
+        setOf("navy", "beige"),
+        setOf("navy", "camel"),
+        setOf("navy", "light brown"),
+        setOf("navy", "light blue"),
+        setOf("navy", "light gray"),
+        setOf("navy", "burgundy"),
+        setOf("navy", "white"),
+
+        // Brown combinations
+        setOf("brown", "cream"),
+        setOf("brown", "ivory"),
+        setOf("brown", "light blue"),
+        setOf("brown", "olive"),
+        setOf("dark brown", "cream"),
+        setOf("dark brown", "ivory"),
+        setOf("light brown", "light blue"),
+        setOf("light brown", "white"),
+        setOf("light brown", "cream"),
+        setOf("camel", "black"),
+        setOf("camel", "white"),
+        setOf("camel", "cream"),
+
+        // Burgundy combinations
+        setOf("burgundy", "charcoal"),
+        setOf("burgundy", "gray"),
+        setOf("burgundy", "light gray"),
+        setOf("burgundy", "cream"),
+        setOf("burgundy", "beige"),
+        setOf("burgundy", "black"),
+
+        // Green combinations
+        setOf("olive", "beige"),
+        setOf("olive", "cream"),
+        setOf("olive", "white"),
+        setOf("olive", "black"),
+        setOf("dark green", "cream"),
+        setOf("dark green", "camel"),
+        setOf("mint", "white"),
+        setOf("mint", "light gray"),
+
+        // Pastel combinations
+        setOf("lavender", "light gray"),
+        setOf("lavender", "white"),
+        setOf("lavender", "cream"),
+        setOf("lavender", "light pink"),
+        setOf("light pink", "light blue"),
+        setOf("light pink", "gray"),
+        setOf("sky blue", "white"),
+        setOf("sky blue", "beige"),
+
+        // Other combinations
+        setOf("teal", "cream"),
+        setOf("teal", "beige"),
+        setOf("teal", "charcoal"),
+        setOf("coral", "white"),
+        setOf("coral", "beige"),
+        setOf("yellow", "navy"),
+        setOf("orange", "navy")
+    )
+
+    // General color-family compatibility.
+    private val compatibleColorFamilies = setOf(
+        setOf("blue", "brown"),
+        setOf("blue", "yellow"),
+        setOf("blue", "pink"),
+        setOf("blue", "green"),
+        setOf("blue", "orange"),
+        setOf("brown", "green"),
+        setOf("brown", "orange"),
+        setOf("brown", "yellow"),
+        setOf("pink", "purple"),
+        setOf("red", "brown"),
+        setOf("green", "yellow"),
+        setOf("teal", "blue"),
+        setOf("teal", "brown"),
+        setOf("teal", "pink"),
+        setOf("purple", "blue")
+    )
+
+    // Conservative penalties for potentially clashing colors.
+    private val conflictingColorFamilies = setOf(
+        setOf("red", "green"),
+        setOf("red", "orange"),
+        setOf("orange", "purple"),
+        setOf("pink", "orange"),
+        setOf("red", "pink")
+    )
+
+    private fun normalizeColor(
+        value: String?
+    ): String {
+
+        return when (val color = normalize(value)) {
+
+            "grey" -> "gray"
+            "light grey" -> "light gray"
+            "dark grey", "dark gray" -> "charcoal"
+            "navy blue", "dark blue" -> "navy"
+            "maroon", "wine red" -> "burgundy"
+            "off-white", "off white" -> "ivory"
+
+            else -> color
+        }
+    }
+
     private fun colorPairScore(
         firstColor: String?,
         secondColor: String?
     ): Double {
 
-        val first = normalize(firstColor)
-        val second = normalize(secondColor)
+        val first = normalizeColor(firstColor)
+        val second = normalizeColor(secondColor)
 
-        if (
-            first.isBlank() ||
-            second.isBlank() ||
-            first == "unknown" ||
-            second == "unknown"
-        ) {
-            return 0.0
+        val firstFamily =
+            colorFamilies[first] ?: return 0.0
+
+        val secondFamily =
+            colorFamilies[second] ?: return 0.0
+
+        val pair = setOf(first, second)
+
+        val familyPair = setOf(
+            firstFamily,
+            secondFamily
+        )
+
+        // 1. Preferred detailed color combinations.
+        if (pair in preferredColorPairs) {
+            return 3.0
         }
 
-        // Neutral color combinations
+        // 2. Exact monochromatic combinations.
+        if (first == second) {
+
+            return if (first in neutralColors) {
+                2.0
+            } else {
+                1.5
+            }
+        }
+
+        // 3. Different shades of the same color family.
+        if (firstFamily == secondFamily) {
+            return 2.5
+        }
+
+        // 4. Neutral color combinations.
         if (
             first in neutralColors &&
             second in neutralColors
@@ -981,7 +1198,7 @@ object OutfitRecommender {
             return 2.0
         }
 
-        // Neutral colors pair well with most colors.
+        // 5. Neutral color with another color.
         if (
             first in neutralColors ||
             second in neutralColors
@@ -989,40 +1206,46 @@ object OutfitRecommender {
             return 2.5
         }
 
-        // Monochromatic combinations
-        if (first == second) {
-            return 1.5
+        // 6. Earth-tone combinations.
+        if (
+            first in earthToneColors &&
+            second in earthToneColors
+        ) {
+            return 2.5
         }
 
-        val pair = setOf(first, second)
-
-        val compatiblePairs = setOf(
-            setOf("blue", "brown"),
-            setOf("blue", "yellow"),
-            setOf("blue", "pink"),
-            setOf("blue", "green"),
-            setOf("brown", "green"),
-            setOf("brown", "orange"),
-            setOf("brown", "yellow"),
-            setOf("pink", "purple"),
-            setOf("red", "brown"),
-            setOf("green", "yellow")
-        )
-
-        if (pair in compatiblePairs) {
+        // 7. Soft and pastel combinations.
+        if (
+            first in softColors &&
+            second in softColors
+        ) {
             return 2.0
         }
 
-        // Conservative penalties for potentially clashing colors.
-        val contrastingPairs = setOf(
-            setOf("red", "green"),
-            setOf("red", "orange"),
-            setOf("orange", "purple"),
-            setOf("pink", "orange"),
-            setOf("red", "pink")
-        )
+        // 8. General compatible color families.
+        if (
+            familyPair in compatibleColorFamilies
+        ) {
+            return 2.0
+        }
 
-        if (pair in contrastingPairs) {
+        // 9. Potentially conflicting colors.
+        if (
+            familyPair in conflictingColorFamilies
+        ) {
+
+            // Muted shades receive a smaller penalty.
+            if (
+                first in softColors ||
+                second in softColors ||
+                first == "burgundy" ||
+                second == "burgundy" ||
+                first == "olive" ||
+                second == "olive"
+            ) {
+                return -0.5
+            }
+
             return -1.5
         }
 
@@ -1034,29 +1257,92 @@ object OutfitRecommender {
         second: ClothingEntity
     ): Double {
 
-        var score = colorPairScore(
-            first.color,
-            second.color
+        val firstPrimary =
+            normalizeColor(first.color)
+
+        val secondPrimary =
+            normalizeColor(second.color)
+
+        val firstSecondary =
+            normalizeColor(first.secondaryColor)
+
+        val secondSecondary =
+            normalizeColor(second.secondaryColor)
+
+        var weightedScore = 0.0
+        var totalWeight = 0.0
+
+        fun addColorScore(
+            firstColor: String,
+            secondColor: String,
+            weight: Double
+        ) {
+
+            if (
+                firstColor !in colorFamilies ||
+                secondColor !in colorFamilies
+            ) {
+                return
+            }
+
+            weightedScore += colorPairScore(
+                firstColor,
+                secondColor
+            ) * weight
+
+            totalWeight += weight
+        }
+
+        // Primary color compatibility.
+        addColorScore(
+            firstPrimary,
+            secondPrimary,
+            1.0
         )
 
-        // Secondary colors receive a smaller weight.
-        if (!first.secondaryColor.isNullOrBlank()) {
+        // First secondary color vs second primary color.
+        if (firstSecondary != firstPrimary) {
 
-            score += colorPairScore(
-                first.secondaryColor,
-                second.color
-            ) * 0.25
+            addColorScore(
+                firstSecondary,
+                secondPrimary,
+                0.25
+            )
         }
 
-        if (!second.secondaryColor.isNullOrBlank()) {
+        // First primary color vs second secondary color.
+        if (secondSecondary != secondPrimary) {
 
-            score += colorPairScore(
-                first.color,
-                second.secondaryColor
-            ) * 0.25
+            addColorScore(
+                firstPrimary,
+                secondSecondary,
+                0.25
+            )
         }
 
-        return score
+        // Secondary color compatibility.
+        if (
+            firstSecondary != firstPrimary &&
+            secondSecondary != secondPrimary
+        ) {
+
+            addColorScore(
+                firstSecondary,
+                secondSecondary,
+                0.10
+            )
+        }
+
+        // Normalize to avoid giving patterned clothing
+        // an automatic advantage from extra colors.
+        return if (totalWeight > 0.0) {
+
+            weightedScore / totalWeight
+
+        } else {
+
+            0.0
+        }
     }
 
     // ---------------------------------------------------------

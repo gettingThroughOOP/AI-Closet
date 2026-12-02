@@ -8,6 +8,11 @@ import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
 
+import android.view.LayoutInflater
+import android.widget.ImageView
+import android.widget.TextView
+
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -46,7 +51,7 @@ class MainClosetActivity : AppCompatActivity() {
     private lateinit var clothingDatabase: ClothingDatabase
 
     private var userGender: String = "Male"
-    private var currentCategory: String = "Shirts"
+    private var currentCategory: String = "Tops"
 
     private var imageUri: Uri? = null
 
@@ -78,7 +83,7 @@ class MainClosetActivity : AppCompatActivity() {
 
                 when (displayCategory) {
 
-                    "Shirts" ->
+                    "Tops" ->
                         chipGroupCategories.check(R.id.chipShirts)
 
                     "Bottoms" ->
@@ -101,6 +106,10 @@ class MainClosetActivity : AppCompatActivity() {
                     "Clothing saved!",
                     Toast.LENGTH_SHORT
                 ).show()
+
+            } else if (result.resultCode == RESULT_FIRST_USER) {
+
+                showImageSourceDialog()
             }
         }
 
@@ -138,7 +147,38 @@ class MainClosetActivity : AppCompatActivity() {
                 ).show()
             }
         }
+    // ---------------------------------------------------------
+    // GALLERY PHOTO RESULT
+    // ---------------------------------------------------------
 
+    private val pickImageLauncher =
+        registerForActivityResult(
+            ActivityResultContracts.PickVisualMedia()
+        ) { uri ->
+
+            if (uri != null) {
+
+                val intent =
+                    Intent(
+                        this,
+                        AddClothingActivity::class.java
+                    ).apply {
+
+                        data = uri
+
+                        putExtra(
+                            "EXTRA_IMAGE_URI",
+                            uri.toString()
+                        )
+
+                        addFlags(
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                    }
+
+                addClothingDetailsLauncher.launch(intent)
+            }
+        }
     // ---------------------------------------------------------
     // 3. CAMERA PERMISSION
     // ---------------------------------------------------------
@@ -209,6 +249,10 @@ class MainClosetActivity : AppCompatActivity() {
         adapter = ClothingAdapter(
             items = getFilteredItems(currentCategory),
 
+            onItemClick = { item ->
+                showClothingDetails(item.id.toLongOrNull())
+            },
+
             onDeleteClick = { item ->
 
                 AlertDialog.Builder(this)
@@ -217,7 +261,6 @@ class MainClosetActivity : AppCompatActivity() {
                         "Are you sure you want to delete this item?"
                     )
                     .setPositiveButton("Yes") { _, _ ->
-
                         performDelete(item.id.toLongOrNull())
                     }
                     .setNegativeButton("No", null)
@@ -270,7 +313,7 @@ class MainClosetActivity : AppCompatActivity() {
                 when (checkedIds.first()) {
 
                     R.id.chipShirts ->
-                        filterCategory("Shirts")
+                        filterCategory("Tops")
 
                     R.id.chipBottoms ->
                         filterCategory("Bottoms")
@@ -295,7 +338,7 @@ class MainClosetActivity : AppCompatActivity() {
 
         fabAddClothing.setOnClickListener {
 
-            checkPermissionAndLaunchCamera()
+            showImageSourceDialog()
         }
 
         // -----------------------------------------------------
@@ -370,6 +413,36 @@ class MainClosetActivity : AppCompatActivity() {
         }
     }
 
+    // ---------------------------------------------------------
+    // SELECT IMAGE SOURCE
+    // ---------------------------------------------------------
+
+    private fun showImageSourceDialog() {
+
+        val options = arrayOf(
+            "Take a Photo",
+            "Choose from Gallery"
+        )
+
+        AlertDialog.Builder(this)
+            .setTitle("Add Clothing")
+            .setItems(options) { _, which ->
+
+                when (which) {
+
+                    0 -> checkPermissionAndLaunchCamera()
+
+                    1 -> pickImageLauncher.launch(
+                        PickVisualMediaRequest(
+                            ActivityResultContracts
+                                .PickVisualMedia.ImageOnly
+                        )
+                    )
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
     // ---------------------------------------------------------
     // 5. CAMERA PERMISSION CHECK
     // ---------------------------------------------------------
@@ -520,7 +593,7 @@ class MainClosetActivity : AppCompatActivity() {
 
         return when (category.trim().lowercase()) {
 
-            "top", "shirts" -> "Shirts"
+            "top", "tops", "shirts" -> "Tops"
 
             "bottom", "bottoms" -> "Bottoms"
 
@@ -530,7 +603,7 @@ class MainClosetActivity : AppCompatActivity() {
 
             "dress", "dresses" -> "Dresses"
 
-            else -> "Shirts"
+            else -> "Tops"
         }
     }
 
@@ -769,5 +842,140 @@ class MainClosetActivity : AppCompatActivity() {
                 ).show()
             }
         }
+    }
+    // ---------------------------------------------------------
+    // 16. SHOW CLOTHING DETAILS
+    // ---------------------------------------------------------
+
+    private fun showClothingDetails(itemId: Long?) {
+
+        val userId =
+            FirebaseAuth.getInstance().currentUser?.uid
+                ?: return
+
+        val item = roomClothingItems.firstOrNull {
+            it.id == itemId && it.userId == userId
+        }
+
+        if (item == null) {
+            Toast.makeText(
+                this,
+                "Clothing item not found",
+                Toast.LENGTH_SHORT
+            ).show()
+
+            return
+        }
+
+        val dialogView = LayoutInflater.from(this)
+            .inflate(R.layout.dialog_clothing_details, null)
+
+        val ivClothingPhoto =
+            dialogView.findViewById<ImageView>(
+                R.id.ivClothingPhoto
+            )
+
+        val tvClothingName =
+            dialogView.findViewById<TextView>(
+                R.id.tvClothingName
+            )
+
+        val tvClothingCategory =
+            dialogView.findViewById<TextView>(
+                R.id.tvClothingCategory
+            )
+
+        val tvClothingAnalysis =
+            dialogView.findViewById<TextView>(
+                R.id.tvClothingAnalysis
+            )
+
+        fun formatValue(value: String?): String {
+
+            val text = value?.trim().orEmpty()
+
+            if (text.isBlank() ||
+                text.equals("unknown", ignoreCase = true)
+            ) {
+                return "Unknown"
+            }
+
+            return text.split(" ").joinToString(" ") { word ->
+                word.replaceFirstChar { it.uppercase() }
+            }
+        }
+
+        // Load saved clothing image
+        val imageFile = File(item.imagePath)
+
+        if (imageFile.exists()) {
+            ivClothingPhoto.setImageURI(
+                Uri.fromFile(imageFile)
+            )
+        }
+
+        // Clothing name
+        tvClothingName.text = item.name
+
+        // Category and subcategory
+        val displayCategory =
+            convertToDisplayCategory(item.category)
+
+        tvClothingCategory.text =
+            "$displayCategory · ${formatValue(item.subCategory)}"
+
+        // Sleeve length
+        val sleeveLength =
+            if (
+                item.category.trim().lowercase() in
+                setOf(
+                    "top", "tops", "shirts",
+                    "outerwear", "dress", "dresses"
+                )
+            ) {
+                when (item.sleeveLength?.trim()?.lowercase()) {
+                    "short" -> "Short Sleeve"
+                    "long" -> "Long Sleeve"
+                    "sleeveless" -> "Sleeveless"
+                    else -> "Unknown"
+                }
+            } else {
+                "N/A"
+            }
+
+        // Secondary color
+        val secondaryColor =
+            item.secondaryColor
+                ?.takeIf { it.isNotBlank() }
+                ?.let { formatValue(it) }
+                ?: "None"
+
+        // Estimated seasons
+        val season =
+            item.season
+                ?.split(",")
+                ?.map { it.trim() }
+                ?.filter { it.isNotBlank() }
+                ?.joinToString(", ") { formatValue(it) }
+                ?.takeIf { it.isNotBlank() }
+                ?: "Unknown"
+
+        // Display saved AI analysis
+        tvClothingAnalysis.text = """
+            Color: ${formatValue(item.color)}
+            Secondary Color: $secondaryColor
+            Style: ${formatValue(item.style)}
+            Pattern: ${formatValue(item.pattern)}
+            Sleeve Length: $sleeveLength
+            Material: ${formatValue(item.material)}
+            Formality: ${formatValue(item.formality)}
+            Estimated Season: $season
+        """.trimIndent()
+
+        // Open clothing details dialog
+        AlertDialog.Builder(this)
+            .setView(dialogView)
+            .setPositiveButton("Close", null)
+            .show()
     }
 }

@@ -144,7 +144,7 @@
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:text="@string/retake_photo"
+            android:text="@string/change_photo"
             android:textColor="#FFD700"
             app:strokeColor="#FFD700" />
 

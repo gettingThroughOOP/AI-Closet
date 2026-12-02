@@ -23,4 +23,5 @@
     <string name="item_cancelled">Item cancelled</string>
     <string name="saved_as_format">Saved as %1$s!</string>
     <string name="saved_to_category_format">Saved to %1$s!</string>
+    <string name="change_photo">Change Photo</string>
 </resources>

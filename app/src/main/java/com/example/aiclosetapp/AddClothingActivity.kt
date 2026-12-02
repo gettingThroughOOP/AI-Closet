@@ -1,5 +1,10 @@
 package com.example.aiclosetapp
 
+import android.graphics.Bitmap
+import android.graphics.ImageDecoder
+import android.os.Build
+import android.webkit.MimeTypeMap
+
 import android.app.Activity
 import android.content.Intent
 import android.graphics.BitmapFactory
@@ -176,10 +181,10 @@ class AddClothingActivity : AppCompatActivity() {
             saveClothingLocally(selectedImageUri)
         }
 
-        // Retake photo
+        // Change photo
         btnRetakePhoto.setOnClickListener {
 
-            setResult(Activity.RESULT_CANCELED)
+            setResult(Activity.RESULT_FIRST_USER)
 
             finish()
         }
@@ -229,6 +234,51 @@ class AddClothingActivity : AppCompatActivity() {
     }
 
     // ---------------------------------------------------------
+    // LOAD CAMERA OR GALLERY IMAGE
+    // ---------------------------------------------------------
+
+    private fun loadClothingBitmap(uri: Uri): Bitmap {
+
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+
+            val source = ImageDecoder.createSource(
+                contentResolver,
+                uri
+            )
+
+            ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+
+                decoder.allocator =
+                    ImageDecoder.ALLOCATOR_SOFTWARE
+
+                val width = info.size.width
+                val height = info.size.height
+
+                val maxSize = 1024
+
+                val scale = minOf(
+                    maxSize.toFloat() / width,
+                    maxSize.toFloat() / height,
+                    1f
+                )
+
+                decoder.setTargetSize(
+                    (width * scale).toInt().coerceAtLeast(1),
+                    (height * scale).toInt().coerceAtLeast(1)
+                )
+            }
+
+        } else {
+
+            contentResolver.openInputStream(uri)
+                ?.use { inputStream ->
+
+                    BitmapFactory.decodeStream(inputStream)
+
+                } ?: error("Could not decode clothing image")
+        }
+    }
+    // ---------------------------------------------------------
     // 3. ON-DEVICE AI ANALYSIS
     // ---------------------------------------------------------
 
@@ -250,13 +300,7 @@ class AddClothingActivity : AppCompatActivity() {
 
             try {
 
-                val bitmap = contentResolver
-                    .openInputStream(uri)
-                    ?.use { inputStream ->
-
-                        BitmapFactory.decodeStream(inputStream)
-
-                    } ?: error("Could not decode clothing image")
+                val bitmap = loadClothingBitmap(uri)
 
                 val predictions = try {
 
@@ -674,6 +718,7 @@ class AddClothingActivity : AppCompatActivity() {
 
         // Prevent duplicate saves
         btnSaveItem.isEnabled = false
+        btnRetakePhoto.isEnabled = false
 
         Thread {
 
@@ -693,16 +738,27 @@ class AddClothingActivity : AppCompatActivity() {
                         "Could not create clothing image directory"
                     }
                 }
-
-                // Step 2: Create unique image filename
-                val imageFile = File(
-                    imageDirectory,
-                    "${UUID.randomUUID()}.jpg"
-                )
-
-                // Step 3: Copy temporary image into internal storage
+                //Step 2: Determine the original image format
                 val sourceUri = Uri.parse(imageUriString)
 
+                val mimeType = contentResolver.getType(sourceUri)
+
+                val extension = mimeType?.let {
+
+                    MimeTypeMap.getSingleton()
+                        .getExtensionFromMimeType(it)
+
+                } ?: "img"
+
+// Create a unique image filename
+                val imageFile = File(
+                    imageDirectory,
+                    "${UUID.randomUUID()}.$extension"
+                )
+
+                savedImageFile = imageFile
+
+// Step 3: Copy original image into internal storage
                 contentResolver.openInputStream(sourceUri)
                     ?.use { inputStream ->
 
@@ -712,9 +768,6 @@ class AddClothingActivity : AppCompatActivity() {
                         }
 
                     } ?: error("Could not read clothing image")
-
-                savedImageFile = imageFile
-
                 val finalSeason = ClothingRules.estimateSeason(
                     subcategory = clothingSubCategory,
                     sleeveLength = aiPredictions["sleeve_length"] as? String ?: "",
@@ -834,6 +887,7 @@ class AddClothingActivity : AppCompatActivity() {
                     if (!isFinishing && !isDestroyed) {
 
                         btnSaveItem.isEnabled = true
+                        btnRetakePhoto.isEnabled = true
 
                         Toast.makeText(
                             this@AddClothingActivity,

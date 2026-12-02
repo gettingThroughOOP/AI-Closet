@@ -6,12 +6,13 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import android.widget.ImageButton
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
-import android.widget.ImageButton
 
 class ClothingAdapter(
     private var items: List<ClothingItem>,
+    private val onItemClick: (ClothingItem) -> Unit = {},
     private val onDeleteClick: (ClothingItem) -> Unit
 ) : RecyclerView.Adapter<ClothingAdapter.ClothingViewHolder>() {
 
@@ -76,6 +77,12 @@ class ClothingAdapter(
             holder.image.setImageDrawable(null)
         }
 
+        // Open clothing details
+        holder.itemView.setOnClickListener {
+            onItemClick(item)
+        }
+
+        // Delete clothing item
         holder.btnDelete.setOnClickListener {
             onDeleteClick(item)
         }
@@ -87,7 +94,6 @@ class ClothingAdapter(
     fun updateList(
         newItems: List<ClothingItem>
     ) {
-
         items = newItems
 
         notifyDataSetChanged()

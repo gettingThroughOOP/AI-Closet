@@ -347,7 +347,7 @@ class RecommendationActivity : AppCompatActivity() {
                 val view =
                     super.getDropDownView(position, convertView, parent)
 
-                (view as? TextView)?.setTextColor(Color.BLACK)
+                (view as? TextView)?.setTextColor(Color.WHITE)
 
                 return view
             }

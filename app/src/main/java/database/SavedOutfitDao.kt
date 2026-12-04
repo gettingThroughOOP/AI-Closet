@@ -37,4 +37,15 @@ interface SavedOutfitDao {
         outfitId: Long,
         userId: String
     )
+
+
+    @Query(
+        """
+            DELETE FROM saved_outfits
+            WHERE userId = :userId
+            """
+    )
+    suspend fun deleteAllOutfitsForUser(
+        userId: String
+    ): Int
 }

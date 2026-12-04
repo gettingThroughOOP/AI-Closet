@@ -1,6 +1,9 @@
 package com.example.aiclosetapp
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -236,10 +239,64 @@ class SavedOutfitAdapter(
             return
         }
 
-        val bitmap =
-            BitmapFactory.decodeFile(imageFile.absolutePath)
+        val bitmap = decodeOrientedBitmap(imageFile.absolutePath)
 
-        imageView.setImageBitmap(bitmap)
+        if (bitmap != null) {
+            imageView.setImageBitmap(bitmap)
+        }
+    }
+
+    // ---------------------------------------------------------
+    // APPLY EXIF ORIENTATION TO BITMAP
+    // ---------------------------------------------------------
+
+    private fun decodeOrientedBitmap(imagePath: String): Bitmap? {
+        val rawBitmap = BitmapFactory.decodeFile(imagePath) ?: return null
+
+        val orientation = try {
+            ExifInterface(imagePath).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_NORMAL
+            )
+        } catch (_: Exception) {
+            ExifInterface.ORIENTATION_NORMAL
+        }
+
+        val matrix = Matrix().apply {
+            when (orientation) {
+                ExifInterface.ORIENTATION_ROTATE_90 -> postRotate(90f)
+                ExifInterface.ORIENTATION_ROTATE_180 -> postRotate(180f)
+                ExifInterface.ORIENTATION_ROTATE_270 -> postRotate(270f)
+                ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> preScale(-1f, 1f)
+                ExifInterface.ORIENTATION_FLIP_VERTICAL -> preScale(1f, -1f)
+                ExifInterface.ORIENTATION_TRANSPOSE -> {
+                    postRotate(90f)
+                    preScale(-1f, 1f)
+                }
+                ExifInterface.ORIENTATION_TRANSVERSE -> {
+                    postRotate(270f)
+                    preScale(-1f, 1f)
+                }
+            }
+        }
+
+        return if (matrix.isIdentity) {
+            rawBitmap
+        } else {
+            val rotated = Bitmap.createBitmap(
+                rawBitmap,
+                0,
+                0,
+                rawBitmap.width,
+                rawBitmap.height,
+                matrix,
+                true
+            )
+            if (rotated != rawBitmap) {
+                rawBitmap.recycle()
+            }
+            rotated
+        }
     }
 
     // ---------------------------------------------------------

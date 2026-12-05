@@ -6,7 +6,10 @@ import androidx.room.PrimaryKey
 
 @Entity(
     tableName = "saved_outfits",
-    indices = [Index(value = ["userId"])]
+    indices = [
+        Index(value = ["userId"]),
+        Index(value = ["userId", "cloudId"], unique = true)
+    ]
 )
 data class SavedOutfitEntity(
 
@@ -25,5 +28,7 @@ data class SavedOutfitEntity(
 
     val temperature: Double,
 
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+
+    val cloudId: String? = null
 )

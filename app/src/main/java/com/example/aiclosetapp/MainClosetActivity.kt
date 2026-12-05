@@ -6,11 +6,10 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
-import android.widget.Toast
-
 import android.view.LayoutInflater
 import android.widget.ImageView
 import android.widget.TextView
+import android.widget.Toast
 
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,15 +25,19 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.aiclosetapp.database.ClothingDatabase
 import com.example.aiclosetapp.database.ClothingEntity
 import com.example.aiclosetapp.database.SavedOutfitEntity
+import com.example.aiclosetapp.database.CloudSyncManager
+import com.example.aiclosetapp.database.OutfitCloudSyncManager
+
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import com.google.firebase.auth.FirebaseAuth
 
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 
 import java.io.File
 
@@ -50,7 +53,15 @@ class MainClosetActivity : AppCompatActivity() {
 
     private lateinit var clothingDatabase: ClothingDatabase
 
+    private lateinit var cloudSyncManager: CloudSyncManager
+    private lateinit var outfitCloudSyncManager: OutfitCloudSyncManager
+
+    private var syncJob: Job? = null
+
+    private var activeUserId: String? = null
+
     private var userGender: String = "Male"
+
     private var currentCategory: String = "Tops"
 
     private var imageUri: Uri? = null
@@ -58,8 +69,11 @@ class MainClosetActivity : AppCompatActivity() {
     private val userClothingList =
         mutableListOf<ClothingItem>()
 
-    private var roomClothingItems: List<ClothingEntity> = emptyList()
-    private var savedOutfits: List<SavedOutfitEntity> = emptyList()
+    private var roomClothingItems: List<ClothingEntity> =
+        emptyList()
+
+    private var savedOutfits: List<SavedOutfitEntity> =
+        emptyList()
 
     // ---------------------------------------------------------
     // 1. ADD CLOTHING RESULT
@@ -101,12 +115,6 @@ class MainClosetActivity : AppCompatActivity() {
 
                 filterCategory(currentCategory)
 
-                Toast.makeText(
-                    this,
-                    "Clothing saved!",
-                    Toast.LENGTH_SHORT
-                ).show()
-
             } else if (result.resultCode == RESULT_FIRST_USER) {
 
                 showImageSourceDialog()
@@ -147,6 +155,7 @@ class MainClosetActivity : AppCompatActivity() {
                 ).show()
             }
         }
+
     // ---------------------------------------------------------
     // GALLERY PHOTO RESULT
     // ---------------------------------------------------------
@@ -179,6 +188,7 @@ class MainClosetActivity : AppCompatActivity() {
                 addClothingDetailsLauncher.launch(intent)
             }
         }
+
     // ---------------------------------------------------------
     // 3. CAMERA PERMISSION
     // ---------------------------------------------------------
@@ -212,20 +222,28 @@ class MainClosetActivity : AppCompatActivity() {
 
         setContentView(R.layout.activity_main_closet)
 
-        if (FirebaseAuth.getInstance().currentUser == null) {
+        activeUserId =
+            FirebaseAuth.getInstance().currentUser?.uid
+
+        if (activeUserId == null) {
 
             startActivity(
                 Intent(this, LoginActivity::class.java)
             )
 
             finish()
+
             return
         }
 
-
-
         clothingDatabase =
             ClothingDatabase.getDatabase(applicationContext)
+
+        cloudSyncManager =
+            CloudSyncManager(applicationContext)
+
+        outfitCloudSyncManager =
+            OutfitCloudSyncManager(applicationContext)
 
         userGender =
             intent.getStringExtra("USER_GENDER") ?: "Male"
@@ -247,9 +265,11 @@ class MainClosetActivity : AppCompatActivity() {
         // -----------------------------------------------------
 
         adapter = ClothingAdapter(
+
             items = getFilteredItems(currentCategory),
 
             onItemClick = { item ->
+
                 showClothingDetails(item.id.toLongOrNull())
             },
 
@@ -258,9 +278,11 @@ class MainClosetActivity : AppCompatActivity() {
                 AlertDialog.Builder(this)
                     .setTitle("Delete Clothing")
                     .setMessage(
-                        "Are you sure you want to delete this item?"
+                        "Are you sure you want to delete this item? " +
+                                "It will also be removed from your other devices."
                     )
                     .setPositiveButton("Yes") { _, _ ->
+
                         performDelete(item.id.toLongOrNull())
                     }
                     .setNegativeButton("No", null)
@@ -268,13 +290,14 @@ class MainClosetActivity : AppCompatActivity() {
             }
         )
 
-
         // -----------------------------------------------------
         // SAVED OUTFIT ADAPTER
         // -----------------------------------------------------
 
         savedOutfitAdapter = SavedOutfitAdapter(
+
             outfits = emptyList(),
+
             clothingItems = emptyList(),
 
             onDeleteClick = { outfit ->
@@ -282,7 +305,8 @@ class MainClosetActivity : AppCompatActivity() {
                 AlertDialog.Builder(this)
                     .setTitle("Delete Saved Outfit")
                     .setMessage(
-                        "Are you sure you want to delete this saved outfit?"
+                        "Are you sure you want to delete this saved outfit? " +
+                                "It will also be removed from your other devices."
                     )
                     .setPositiveButton("Yes") { _, _ ->
 
@@ -307,6 +331,7 @@ class MainClosetActivity : AppCompatActivity() {
             .setOnCheckedStateChangeListener { _, checkedIds ->
 
                 if (checkedIds.isEmpty()) {
+
                     return@setOnCheckedStateChangeListener
                 }
 
@@ -389,26 +414,192 @@ class MainClosetActivity : AppCompatActivity() {
         // -----------------------------------------------------
 
         observeClothingFromRoom()
+
         observeSavedOutfitsFromRoom()
     }
 
+    // ---------------------------------------------------------
+    // 5. ON RESUME AND CLOUD SYNCHRONIZATION
+    // ---------------------------------------------------------
+
     override fun onResume() {
+
         super.onResume()
+
+        if (
+            !::cloudSyncManager.isInitialized ||
+            !::outfitCloudSyncManager.isInitialized
+        ) {
+
+            return
+        }
+
+        val currentUserId =
+            FirebaseAuth.getInstance().currentUser?.uid
+
+        if (
+            currentUserId == null ||
+            currentUserId != activeUserId
+        ) {
+
+            finish()
+
+            return
+        }
+
         updateWardrobeTitle()
+
+        synchronizeWardrobe()
     }
 
+    // ---------------------------------------------------------
+    // SYNCHRONIZE CLOTHING AND SAVED OUTFITS
+    // ---------------------------------------------------------
+
+    private fun synchronizeWardrobe() {
+
+        val userId =
+            FirebaseAuth.getInstance().currentUser?.uid
+                ?: return
+
+        if (userId != activeUserId) {
+
+            return
+        }
+
+        // Prevent duplicate synchronization jobs
+        if (syncJob?.isActive == true) {
+
+            return
+        }
+
+        syncJob = lifecycleScope.launch {
+
+            try {
+
+                Log.d(
+                    "CLOUD_SYNC",
+                    "Starting wardrobe synchronization"
+                )
+
+                // STEP 1: Synchronize clothing first
+                withTimeout(180000L) {
+
+                    cloudSyncManager.syncClothing(userId)
+                }
+
+                Log.d(
+                    "CLOUD_SYNC",
+                    "Clothing synchronized successfully"
+                )
+
+                // Verify the current account
+                if (
+                    FirebaseAuth.getInstance().currentUser?.uid
+                    != userId
+                ) {
+
+                    return@launch
+                }
+
+                // STEP 2: Synchronize saved outfits
+                withTimeout(120000L) {
+
+                    outfitCloudSyncManager.syncOutfits(userId)
+                }
+
+                Log.d(
+                    "OUTFIT_CLOUD_SYNC",
+                    "Saved outfits synchronized successfully"
+                )
+
+                Log.d(
+                    "CLOUD_SYNC",
+                    "Complete wardrobe synchronization finished"
+                )
+
+            } catch (e: TimeoutCancellationException) {
+
+                Log.w(
+                    "CLOUD_SYNC",
+                    "Wardrobe synchronization timed out",
+                    e
+                )
+
+                if (
+                    FirebaseAuth.getInstance().currentUser?.uid
+                    == userId
+                ) {
+
+                    Toast.makeText(
+                        this@MainClosetActivity,
+                        "Sync incomplete. Please reopen your wardrobe to retry.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+
+            } catch (e: CancellationException) {
+
+                throw e
+
+            } catch (e: Exception) {
+
+                Log.e(
+                    "CLOUD_SYNC",
+                    "Wardrobe synchronization failed",
+                    e
+                )
+
+                if (
+                    FirebaseAuth.getInstance().currentUser?.uid
+                    == userId
+                ) {
+
+                    Toast.makeText(
+                        this@MainClosetActivity,
+                        "Cloud sync unavailable. Local wardrobe is still available.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
+    }
+
+    // ---------------------------------------------------------
+    // UPDATE WARDROBE TITLE
+    // ---------------------------------------------------------
+
     private fun updateWardrobeTitle() {
-        val toolbar = findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.toolbar)
-        val rawName = FirebaseAuth.getInstance().currentUser?.displayName?.trim().orEmpty()
+
+        val toolbar =
+            findViewById<com.google.android.material.appbar.MaterialToolbar>(
+                R.id.toolbar
+            )
+
+        val rawName =
+            FirebaseAuth.getInstance()
+                .currentUser
+                ?.displayName
+                ?.trim()
+                .orEmpty()
 
         toolbar.title = if (rawName.isNotEmpty()) {
-            val possessive = if (rawName.endsWith("s", ignoreCase = true)) {
+
+            val possessive = if (
+                rawName.endsWith("s", ignoreCase = true)
+            ) {
+
                 "$rawName'"
+
             } else {
+
                 "$rawName's"
             }
+
             "$possessive Wardrobe"
+
         } else {
+
             "My Wardrobe"
         }
     }
@@ -420,7 +611,9 @@ class MainClosetActivity : AppCompatActivity() {
     private fun showImageSourceDialog() {
 
         val options = arrayOf(
+
             "Take a Photo",
+
             "Choose from Gallery"
         )
 
@@ -443,8 +636,9 @@ class MainClosetActivity : AppCompatActivity() {
             .setNegativeButton("Cancel", null)
             .show()
     }
+
     // ---------------------------------------------------------
-    // 5. CAMERA PERMISSION CHECK
+    // 6. CAMERA PERMISSION CHECK
     // ---------------------------------------------------------
 
     private fun checkPermissionAndLaunchCamera() {
@@ -467,7 +661,7 @@ class MainClosetActivity : AppCompatActivity() {
     }
 
     // ---------------------------------------------------------
-    // 6. OPEN CAMERA
+    // 7. OPEN CAMERA
     // ---------------------------------------------------------
 
     private fun dispatchTakePictureIntent() {
@@ -479,15 +673,21 @@ class MainClosetActivity : AppCompatActivity() {
 
             val photoFile =
                 File.createTempFile(
+
                     "clothing_",
+
                     ".jpg",
+
                     storageDir
                 )
 
             imageUri =
                 FileProvider.getUriForFile(
+
                     this,
+
                     "${packageName}.provider",
+
                     photoFile
                 )
 
@@ -510,7 +710,7 @@ class MainClosetActivity : AppCompatActivity() {
     }
 
     // ---------------------------------------------------------
-    // 7. FILTER CATEGORY
+    // 8. FILTER CATEGORY
     // ---------------------------------------------------------
 
     private fun filterCategory(category: String) {
@@ -528,7 +728,7 @@ class MainClosetActivity : AppCompatActivity() {
     }
 
     // ---------------------------------------------------------
-    // 8. SHOW CLOTHING CATEGORY
+    // 9. SHOW CLOTHING CATEGORY
     // ---------------------------------------------------------
 
     private fun showClothingCategory(category: String) {
@@ -547,7 +747,7 @@ class MainClosetActivity : AppCompatActivity() {
     }
 
     // ---------------------------------------------------------
-    // 9. SHOW SAVED OUTFITS
+    // 10. SHOW SAVED OUTFITS
     // ---------------------------------------------------------
 
     private fun showSavedOutfits() {
@@ -561,13 +761,15 @@ class MainClosetActivity : AppCompatActivity() {
         }
 
         savedOutfitAdapter.updateData(
+
             outfits = savedOutfits,
+
             clothingItems = roomClothingItems
         )
     }
 
     // ---------------------------------------------------------
-    // 10. GET FILTERED CLOTHING
+    // 11. GET FILTERED CLOTHING
     // ---------------------------------------------------------
 
     private fun getFilteredItems(
@@ -577,14 +779,16 @@ class MainClosetActivity : AppCompatActivity() {
         return userClothingList.filter { item ->
 
             item.category.equals(
+
                 category,
+
                 ignoreCase = true
             )
         }
     }
 
     // ---------------------------------------------------------
-    // 11. CONVERT ROOM CATEGORY
+    // 12. CONVERT ROOM CATEGORY
     // ---------------------------------------------------------
 
     private fun convertToDisplayCategory(
@@ -608,20 +812,26 @@ class MainClosetActivity : AppCompatActivity() {
     }
 
     // ---------------------------------------------------------
-    // 12. OBSERVE CLOTHING FROM ROOM
+    // 13. OBSERVE CLOTHING FROM ROOM
     // ---------------------------------------------------------
 
     private fun observeClothingFromRoom() {
 
-        val userId =
-            FirebaseAuth.getInstance().currentUser?.uid
-                ?: return
+        val userId = activeUserId ?: return
 
         lifecycleScope.launch {
 
             clothingDatabase.clothingDao()
                 .getClothingByUser(userId)
                 .collectLatest { roomItems ->
+
+                    if (
+                        FirebaseAuth.getInstance().currentUser?.uid
+                        != userId
+                    ) {
+
+                        return@collectLatest
+                    }
 
                     roomClothingItems = roomItems
 
@@ -638,12 +848,19 @@ class MainClosetActivity : AppCompatActivity() {
                             ).toString()
 
                         userClothingList.add(
+
                             ClothingItem(
+
                                 id = item.id.toString(),
+
                                 name = item.name,
+
                                 category = displayCategory,
+
                                 subCategory = item.subCategory,
+
                                 imageUri = localImageUri,
+
                                 targetGender = item.targetGender
                             )
                         )
@@ -661,20 +878,26 @@ class MainClosetActivity : AppCompatActivity() {
     }
 
     // ---------------------------------------------------------
-    // 13. OBSERVE SAVED OUTFITS FROM ROOM
+    // 14. OBSERVE SAVED OUTFITS FROM ROOM
     // ---------------------------------------------------------
 
     private fun observeSavedOutfitsFromRoom() {
 
-        val userId =
-            FirebaseAuth.getInstance().currentUser?.uid
-                ?: return
+        val userId = activeUserId ?: return
 
         lifecycleScope.launch {
 
             clothingDatabase.savedOutfitDao()
                 .getSavedOutfitsByUser(userId)
                 .collectLatest { outfits ->
+
+                    if (
+                        FirebaseAuth.getInstance().currentUser?.uid
+                        != userId
+                    ) {
+
+                        return@collectLatest
+                    }
 
                     savedOutfits = outfits
 
@@ -692,7 +915,7 @@ class MainClosetActivity : AppCompatActivity() {
     }
 
     // ---------------------------------------------------------
-    // 14. DELETE SAVED OUTFIT
+    // 15. DELETE SAVED OUTFIT FROM CLOUD AND ROOM
     // ---------------------------------------------------------
 
     private fun deleteSavedOutfit(outfitId: Long) {
@@ -701,40 +924,79 @@ class MainClosetActivity : AppCompatActivity() {
             FirebaseAuth.getInstance().currentUser?.uid
                 ?: return
 
+        if (userId != activeUserId) {
+
+            return
+        }
+
         lifecycleScope.launch {
 
             try {
 
-                withContext(Dispatchers.IO) {
+                val deleted = withTimeout(20000L) {
 
-                    clothingDatabase.savedOutfitDao()
-                        .deleteOutfit(
-                            outfitId = outfitId,
-                            userId = userId
-                        )
+                    outfitCloudSyncManager.deleteOutfit(
+
+                        userId = userId,
+
+                        outfitId = outfitId
+                    )
                 }
+
+                if (
+                    FirebaseAuth.getInstance().currentUser?.uid
+                    != userId
+                ) {
+
+                    return@launch
+                }
+
+                if (deleted) {
+
+                    Toast.makeText(
+                        this@MainClosetActivity,
+                        "Outfit deleted and synced successfully",
+                        Toast.LENGTH_SHORT
+                    ).show()
+
+                } else {
+
+                    Toast.makeText(
+                        this@MainClosetActivity,
+                        "Saved outfit not found",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+
+            } catch (e: TimeoutCancellationException) {
+
+                Log.w(
+                    "OUTFIT_CLOUD_SYNC",
+                    "Saved outfit deletion timed out",
+                    e
+                )
 
                 Toast.makeText(
                     this@MainClosetActivity,
-                    "Outfit deleted successfully",
-                    Toast.LENGTH_SHORT
+                    "Deletion not confirmed. Please reconnect and sync.",
+                    Toast.LENGTH_LONG
                 ).show()
+
+            } catch (e: CancellationException) {
+
+                throw e
 
             } catch (e: Exception) {
 
-                if (e is CancellationException) {
-                    throw e
-                }
-
                 Log.e(
-                    "SAVED_OUTFITS",
+                    "OUTFIT_CLOUD_SYNC",
                     "Failed to delete saved outfit",
                     e
                 )
 
                 Toast.makeText(
                     this@MainClosetActivity,
-                    "Failed to delete outfit: ${e.message}",
+                    "Unable to confirm deletion. Please check your connection.",
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -742,7 +1004,7 @@ class MainClosetActivity : AppCompatActivity() {
     }
 
     // ---------------------------------------------------------
-    // 15. DELETE CLOTHING FROM ROOM
+    // 16. DELETE CLOTHING FROM CLOUD AND ROOM
     // ---------------------------------------------------------
 
     private fun performDelete(itemId: Long?) {
@@ -762,57 +1024,43 @@ class MainClosetActivity : AppCompatActivity() {
             FirebaseAuth.getInstance().currentUser?.uid
                 ?: return
 
+        if (userId != activeUserId) {
+
+            return
+        }
+
         lifecycleScope.launch {
 
             try {
 
-                val deleted = withContext(Dispatchers.IO) {
+                val deleted = withTimeout(20000L) {
 
-                    val dao = clothingDatabase.clothingDao()
+                    cloudSyncManager.deleteClothing(
 
-                    val clothing =
-                        dao.getClothingById(itemId, userId)
+                        userId = userId,
 
-                    if (clothing == null) {
+                        clothingId = itemId
+                    )
+                }
 
-                        false
+                if (
+                    FirebaseAuth.getInstance().currentUser?.uid
+                    != userId
+                ) {
 
-                    } else {
-
-                        val deletedRows =
-                            dao.deleteClothing(itemId, userId)
-
-                        if (deletedRows > 0) {
-
-                            val imageFile = File(clothing.imagePath)
-
-                            if (imageFile.exists()) {
-
-                                if (!imageFile.delete()) {
-
-                                    Log.w(
-                                        "ROOM_DATABASE",
-                                        "Could not delete image: ${imageFile.absolutePath}"
-                                    )
-                                }
-                            }
-
-                            true
-
-                        } else {
-
-                            false
-                        }
-                    }
+                    return@launch
                 }
 
                 if (deleted) {
 
                     Toast.makeText(
                         this@MainClosetActivity,
-                        "Item deleted successfully",
+                        "Item deleted and synced successfully",
                         Toast.LENGTH_SHORT
                     ).show()
+
+                    // Refresh saved outfits after clothing deletion
+                    synchronizeWardrobe()
 
                 } else {
 
@@ -823,28 +1071,43 @@ class MainClosetActivity : AppCompatActivity() {
                     ).show()
                 }
 
+            } catch (e: TimeoutCancellationException) {
+
+                Log.w(
+                    "CLOUD_SYNC",
+                    "Clothing deletion timed out",
+                    e
+                )
+
+                Toast.makeText(
+                    this@MainClosetActivity,
+                    "Deletion not confirmed. Please reconnect and sync.",
+                    Toast.LENGTH_LONG
+                ).show()
+
+            } catch (e: CancellationException) {
+
+                throw e
+
             } catch (e: Exception) {
 
-                if (e is CancellationException) {
-                    throw e
-                }
-
                 Log.e(
-                    "ROOM_DATABASE",
+                    "CLOUD_SYNC",
                     "Failed to delete clothing",
                     e
                 )
 
                 Toast.makeText(
                     this@MainClosetActivity,
-                    "Failed to delete item: ${e.message}",
+                    "Unable to confirm deletion. Please check your connection.",
                     Toast.LENGTH_LONG
                 ).show()
             }
         }
     }
+
     // ---------------------------------------------------------
-    // 16. SHOW CLOTHING DETAILS
+    // 17. SHOW CLOTHING DETAILS
     // ---------------------------------------------------------
 
     private fun showClothingDetails(itemId: Long?) {
@@ -854,10 +1117,12 @@ class MainClosetActivity : AppCompatActivity() {
                 ?: return
 
         val item = roomClothingItems.firstOrNull {
+
             it.id == itemId && it.userId == userId
         }
 
         if (item == null) {
+
             Toast.makeText(
                 this,
                 "Clothing item not found",
@@ -894,13 +1159,16 @@ class MainClosetActivity : AppCompatActivity() {
 
             val text = value?.trim().orEmpty()
 
-            if (text.isBlank() ||
+            if (
+                text.isBlank() ||
                 text.equals("unknown", ignoreCase = true)
             ) {
+
                 return "Unknown"
             }
 
             return text.split(" ").joinToString(" ") { word ->
+
                 word.replaceFirstChar { it.uppercase() }
             }
         }
@@ -909,6 +1177,7 @@ class MainClosetActivity : AppCompatActivity() {
         val imageFile = File(item.imagePath)
 
         if (imageFile.exists()) {
+
             ivClothingPhoto.setImageURI(
                 Uri.fromFile(imageFile)
             )
@@ -929,17 +1198,28 @@ class MainClosetActivity : AppCompatActivity() {
             if (
                 item.category.trim().lowercase() in
                 setOf(
-                    "top", "tops", "shirts",
-                    "outerwear", "dress", "dresses"
+                    "top",
+                    "tops",
+                    "shirts",
+                    "outerwear",
+                    "dress",
+                    "dresses"
                 )
             ) {
+
                 when (item.sleeveLength?.trim()?.lowercase()) {
+
                     "short" -> "Short Sleeve"
+
                     "long" -> "Long Sleeve"
+
                     "sleeveless" -> "Sleeveless"
+
                     else -> "Unknown"
                 }
+
             } else {
+
                 "N/A"
             }
 

@@ -6,7 +6,10 @@ import androidx.room.PrimaryKey
 
 @Entity(
     tableName = "clothing_items",
-    indices = [Index(value = ["userId"])]
+    indices = [
+        Index(value = ["userId"]),
+        Index(value = ["userId", "cloudId"], unique = true)
+    ]
 )
 data class ClothingEntity(
 
@@ -38,5 +41,7 @@ data class ClothingEntity(
     val targetGender: String = "Unisex",
 
     // Creation timestamp
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+
+    val cloudId: String? = null
 )

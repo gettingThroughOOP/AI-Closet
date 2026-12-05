@@ -13,7 +13,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ClothingEntity::class,
         SavedOutfitEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class ClothingDatabase : RoomDatabase() {
@@ -58,6 +58,36 @@ abstract class ClothingDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+
+            override fun migrate(db: SupportSQLiteDatabase) {
+
+                db.execSQL(
+                    "ALTER TABLE clothing_items ADD COLUMN cloudId TEXT"
+                )
+
+                db.execSQL(
+                    "ALTER TABLE saved_outfits ADD COLUMN cloudId TEXT"
+                )
+
+                db.execSQL(
+                    """
+            CREATE UNIQUE INDEX IF NOT EXISTS
+            index_clothing_items_userId_cloudId
+            ON clothing_items (userId, cloudId)
+            """.trimIndent()
+                )
+
+                db.execSQL(
+                    """
+            CREATE UNIQUE INDEX IF NOT EXISTS
+            index_saved_outfits_userId_cloudId
+            ON saved_outfits (userId, cloudId)
+            """.trimIndent()
+                )
+            }
+        }
+
         fun getDatabase(context: Context): ClothingDatabase {
 
             return INSTANCE ?: synchronized(this) {
@@ -67,7 +97,7 @@ abstract class ClothingDatabase : RoomDatabase() {
                     ClothingDatabase::class.java,
                     "ai_closet_database"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
 
                 INSTANCE = instance

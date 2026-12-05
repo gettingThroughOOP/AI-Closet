@@ -29,6 +29,7 @@ import androidx.lifecycle.lifecycleScope
 
 import com.example.aiclosetapp.database.ClothingDatabase
 import com.example.aiclosetapp.database.SavedOutfitEntity
+import com.example.aiclosetapp.database.OutfitCloudSyncManager
 import com.google.firebase.auth.FirebaseAuth
 
 import kotlinx.coroutines.CancellationException
@@ -46,6 +47,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.util.UUID
 
 import kotlin.coroutines.resume
 
@@ -71,6 +73,7 @@ class RecommendationActivity : AppCompatActivity() {
 
     private lateinit var clothingDatabase: ClothingDatabase
     private lateinit var locationManager: LocationManager
+    private lateinit var outfitCloudSyncManager: OutfitCloudSyncManager
 
     // ---------------------------------------------------------
     // SAVED OUTFIT STATE
@@ -79,6 +82,7 @@ class RecommendationActivity : AppCompatActivity() {
     private var currentOutfit: OutfitRecommendation? = null
     private var currentWeather: WeatherInfo? = null
     private var currentEvent: String? = null
+    private var currentRecommendationUserId: String? = null
 
     private var isSavingOutfit = false
 
@@ -118,9 +122,11 @@ class RecommendationActivity : AppCompatActivity() {
                 val selectedEvent =
                     spinnerEvent.selectedItem.toString()
 
-                if (selectedEvent != "Select an event" &&
+                if (
+                    selectedEvent != "Select an event" &&
                     radioCurrentLocation.isChecked
                 ) {
+
                     requestCurrentLocation(
                         selectedEvent.lowercase()
                     )
@@ -148,6 +154,9 @@ class RecommendationActivity : AppCompatActivity() {
 
         clothingDatabase =
             ClothingDatabase.getDatabase(applicationContext)
+
+        outfitCloudSyncManager =
+            OutfitCloudSyncManager(applicationContext)
 
         locationManager =
             getSystemService(Context.LOCATION_SERVICE) as LocationManager
@@ -215,10 +224,12 @@ class RecommendationActivity : AppCompatActivity() {
                     try {
 
                         val locations = withContext(Dispatchers.IO) {
+
                             searchCities(query)
                         }
 
                         if (etCity.text.toString().trim() != query) {
+
                             return@launch
                         }
 
@@ -258,13 +269,18 @@ class RecommendationActivity : AppCompatActivity() {
                             isSelectingCity = false
                         }
 
-                        if (labels.isNotEmpty() && etCity.hasFocus()) {
+                        if (
+                            labels.isNotEmpty() &&
+                            etCity.hasFocus()
+                        ) {
+
                             etCity.showDropDown()
                         }
 
                     } catch (e: Exception) {
 
                         if (e is CancellationException) {
+
                             throw e
                         }
 
@@ -345,7 +361,11 @@ class RecommendationActivity : AppCompatActivity() {
             ): View {
 
                 val view =
-                    super.getDropDownView(position, convertView, parent)
+                    super.getDropDownView(
+                        position,
+                        convertView,
+                        parent
+                    )
 
                 (view as? TextView)?.setTextColor(Color.WHITE)
 
@@ -368,12 +388,14 @@ class RecommendationActivity : AppCompatActivity() {
                     position: Int,
                     id: Long
                 ) {
+
                     invalidateRecommendation()
                 }
 
                 override fun onNothingSelected(
                     parent: android.widget.AdapterView<*>?
                 ) {
+
                     invalidateRecommendation()
                 }
             }
@@ -451,8 +473,10 @@ class RecommendationActivity : AppCompatActivity() {
         currentOutfit = null
         currentWeather = null
         currentEvent = null
+        currentRecommendationUserId = null
 
         if (::btnSaveOutfit.isInitialized) {
+
             btnSaveOutfit.isEnabled = false
         }
     }
@@ -497,6 +521,7 @@ class RecommendationActivity : AppCompatActivity() {
     private fun requestCurrentLocation(event: String) {
 
         recommendationJob?.cancel()
+
         invalidateRecommendation()
 
         recommendationJob = lifecycleScope.launch {
@@ -505,7 +530,8 @@ class RecommendationActivity : AppCompatActivity() {
 
             try {
 
-                tvLocation.text = "Location: Detecting current location..."
+                tvLocation.text =
+                    "Location: Detecting current location..."
 
                 val location = getCurrentDeviceLocation()
 
@@ -533,6 +559,7 @@ class RecommendationActivity : AppCompatActivity() {
             } catch (e: Exception) {
 
                 if (e is CancellationException) {
+
                     throw e
                 }
 
@@ -574,6 +601,7 @@ class RecommendationActivity : AppCompatActivity() {
             ) == PackageManager.PERMISSION_GRANTED
 
         if (!fineGranted && !coarseGranted) {
+
             return null
         }
 
@@ -588,6 +616,7 @@ class RecommendationActivity : AppCompatActivity() {
             )
 
         if (!gpsEnabled && !networkEnabled) {
+
             return null
         }
 
@@ -612,6 +641,7 @@ class RecommendationActivity : AppCompatActivity() {
                     val cancellationSignal = CancellationSignal()
 
                     continuation.invokeOnCancellation {
+
                         cancellationSignal.cancel()
                     }
 
@@ -626,6 +656,7 @@ class RecommendationActivity : AppCompatActivity() {
                         ) { location ->
 
                             if (continuation.isActive) {
+
                                 continuation.resume(location)
                             }
                         }
@@ -633,6 +664,7 @@ class RecommendationActivity : AppCompatActivity() {
                     } catch (e: SecurityException) {
 
                         if (continuation.isActive) {
+
                             continuation.resume(null)
                         }
                     }
@@ -669,6 +701,7 @@ class RecommendationActivity : AppCompatActivity() {
             }
 
             return connection.inputStream.bufferedReader().use {
+
                 it.readText()
             }
 
@@ -711,11 +744,15 @@ class RecommendationActivity : AppCompatActivity() {
             locations.add(
                 CityLocation(
                     name = item.optString("name"),
+
                     state = item.optString("admin1")
                         .takeIf { it.isNotBlank() },
+
                     country = item.optString("country")
                         .takeIf { it.isNotBlank() },
+
                     latitude = item.getDouble("latitude"),
+
                     longitude = item.getDouble("longitude")
                 )
             )
@@ -748,9 +785,15 @@ class RecommendationActivity : AppCompatActivity() {
             response.getJSONObject("current")
 
         return WeatherInfo(
-            temperature = current.getDouble("temperature_2m"),
-            feelsLike = current.getDouble("apparent_temperature"),
-            precipitation = current.getDouble("precipitation")
+
+            temperature =
+                current.getDouble("temperature_2m"),
+
+            feelsLike =
+                current.getDouble("apparent_temperature"),
+
+            precipitation =
+                current.getDouble("precipitation")
         )
     }
 
@@ -765,6 +808,7 @@ class RecommendationActivity : AppCompatActivity() {
     ) {
 
         recommendationJob?.cancel()
+
         invalidateRecommendation()
 
         recommendationJob = lifecycleScope.launch {
@@ -782,6 +826,7 @@ class RecommendationActivity : AppCompatActivity() {
             } catch (e: Exception) {
 
                 if (e is CancellationException) {
+
                     throw e
                 }
 
@@ -829,6 +874,7 @@ class RecommendationActivity : AppCompatActivity() {
         }
 
         val weather = withContext(Dispatchers.IO) {
+
             getWeather(latitude, longitude)
         }
 
@@ -837,6 +883,14 @@ class RecommendationActivity : AppCompatActivity() {
             clothingDatabase.clothingDao()
                 .getClothingByUser(userId)
                 .first()
+        }
+
+        // Ensure that the authenticated account has not changed
+        if (FirebaseAuth.getInstance().currentUser?.uid != userId) {
+
+            invalidateRecommendation()
+
+            return
         }
 
         if (closet.isEmpty()) {
@@ -865,6 +919,7 @@ class RecommendationActivity : AppCompatActivity() {
             tvBottom.visibility = View.GONE
 
             tvDress.visibility = View.VISIBLE
+
             tvDress.text = "Dress: ${outfit.dress.name}"
 
         } else {
@@ -891,6 +946,7 @@ class RecommendationActivity : AppCompatActivity() {
         currentOutfit = outfit
         currentWeather = weather
         currentEvent = event
+        currentRecommendationUserId = userId
 
         val hasMainClothing =
             outfit.dress != null ||
@@ -901,7 +957,7 @@ class RecommendationActivity : AppCompatActivity() {
     }
 
     // ---------------------------------------------------------
-    // SAVE CURRENT OUTFIT TO ROOM
+    // SAVE CURRENT OUTFIT TO ROOM AND FIRESTORE
     // ---------------------------------------------------------
 
     private fun saveCurrentOutfit() {
@@ -952,62 +1008,216 @@ class RecommendationActivity : AppCompatActivity() {
             return
         }
 
+        // Prevent saving an outfit generated for another account
+        if (currentRecommendationUserId != userId) {
+
+            invalidateRecommendation()
+
+            Toast.makeText(
+                this,
+                "Your account has changed. Please generate a new outfit.",
+                Toast.LENGTH_LONG
+            ).show()
+
+            return
+        }
+
+        // Create the local outfit with a unique cloud ID
         val savedOutfit = SavedOutfitEntity(
+
             userId = userId,
-            topId = if (outfit.dress != null) null else outfit.top?.id,
-            bottomId = if (outfit.dress != null) null else outfit.bottom?.id,
+
+            topId =
+                if (outfit.dress != null) null
+                else outfit.top?.id,
+
+            bottomId =
+                if (outfit.dress != null) null
+                else outfit.bottom?.id,
+
             shoesId = outfit.shoes?.id,
+
             outerwearId = outfit.outerwear?.id,
+
             dressId = outfit.dress?.id,
+
             event = event,
-            temperature = weather.temperature
+
+            temperature = weather.temperature,
+
+            cloudId = UUID.randomUUID().toString()
         )
+
+        // Prevent duplicate saves while synchronization is running
+        isSavingOutfit = true
+        btnSaveOutfit.isEnabled = false
 
         lifecycleScope.launch {
 
-            isSavingOutfit = true
-            btnSaveOutfit.isEnabled = false
+            var localSaveCompleted = false
 
             try {
 
-                withContext(Dispatchers.IO) {
+                // Step 1: Save the outfit to Room
+                val outfitId = withContext(Dispatchers.IO) {
+
+                    check(
+                        FirebaseAuth.getInstance().currentUser?.uid == userId
+                    ) {
+
+                        "The authenticated user has changed."
+                    }
+
+                    val referencedClothingIds = listOfNotNull(
+                        savedOutfit.topId,
+                        savedOutfit.bottomId,
+                        savedOutfit.shoesId,
+                        savedOutfit.outerwearId,
+                        savedOutfit.dressId
+                    ).distinct()
+
+                    // Verify that the referenced clothing still exists
+                    for (clothingId in referencedClothingIds) {
+
+                        check(
+                            clothingDatabase.clothingDao()
+                                .getClothingById(
+                                    itemId = clothingId,
+                                    userId = userId
+                                ) != null
+                        ) {
+
+                            "Referenced clothing is no longer available."
+                        }
+                    }
 
                     clothingDatabase.savedOutfitDao()
                         .insertOutfit(savedOutfit)
                 }
 
-                Toast.makeText(
-                    this@RecommendationActivity,
-                    "Outfit saved successfully!",
-                    Toast.LENGTH_SHORT
-                ).show()
+                localSaveCompleted = true
+
+                Log.d(
+                    "SAVE_OUTFIT",
+                    "Outfit saved locally. ID: $outfitId"
+                )
+
+                // Step 2: Synchronize the saved outfit with Firestore
+                val cloudSyncSuccessful = try {
+
+                    withTimeoutOrNull(30000L) {
+
+                        outfitCloudSyncManager.syncNewOutfit(
+                            userId = userId,
+                            outfitId = outfitId
+                        )
+
+                        true
+
+                    } ?: false
+
+                } catch (e: CancellationException) {
+
+                    throw e
+
+                } catch (e: Exception) {
+
+                    Log.w(
+                        "OUTFIT_CLOUD_SYNC",
+                        "Outfit saved locally. Cloud sync pending.",
+                        e
+                    )
+
+                    false
+                }
+
+                if (cloudSyncSuccessful) {
+
+                    Log.d(
+                        "OUTFIT_CLOUD_SYNC",
+                        "Outfit synchronized successfully. ID: $outfitId"
+                    )
+
+                } else {
+
+                    Log.w(
+                        "OUTFIT_CLOUD_SYNC",
+                        "Outfit cloud synchronization not confirmed."
+                    )
+                }
+
+                // Step 3: Display the appropriate save message
+                if (
+                    FirebaseAuth.getInstance().currentUser?.uid == userId
+                ) {
+
+                    Toast.makeText(
+                        this@RecommendationActivity,
+
+                        if (cloudSyncSuccessful) {
+
+                            "Outfit saved and synced successfully!"
+
+                        } else {
+
+                            "Outfit saved locally. Cloud sync pending."
+                        },
+
+                        Toast.LENGTH_SHORT
+
+                    ).show()
+                }
+
+            } catch (e: CancellationException) {
+
+                throw e
 
             } catch (e: Exception) {
 
-                if (e is CancellationException) {
-                    throw e
-                }
-
                 Log.e(
                     "SAVE_OUTFIT",
-                    "Failed to save outfit",
+                    "Failed to complete outfit save",
                     e
                 )
 
                 Toast.makeText(
                     this@RecommendationActivity,
-                    "Failed to save outfit: ${e.message}",
+
+                    if (localSaveCompleted) {
+
+                        "Outfit saved locally. Cloud sync pending."
+
+                    } else {
+
+                        "Failed to save outfit: ${e.message}"
+                    },
+
                     Toast.LENGTH_LONG
+
                 ).show()
 
             } finally {
 
                 isSavingOutfit = false
 
+                val activeOutfit = currentOutfit
+
+                val hasValidOutfit =
+                    activeOutfit != null &&
+                            (
+                                    activeOutfit.dress != null ||
+                                            (
+                                                    activeOutfit.top != null &&
+                                                            activeOutfit.bottom != null
+                                                    )
+                                    )
+
                 btnSaveOutfit.isEnabled =
-                    currentOutfit != null &&
+                    hasValidOutfit &&
                             currentWeather != null &&
-                            currentEvent != null
+                            currentEvent != null &&
+                            currentRecommendationUserId ==
+                            FirebaseAuth.getInstance().currentUser?.uid
             }
         }
     }

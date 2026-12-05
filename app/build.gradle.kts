@@ -48,8 +48,12 @@ dependencies {
     implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
     implementation("io.coil-kt:coil:2.7.0")
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
-    // Firebase Authentication
-    implementation("com.google.firebase:firebase-auth:23.2.1")
+    // Firebase Authentication & Firestore
+    implementation(platform("com.google.firebase:firebase-bom:33.12.0"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore")
+    // Firebase Coroutine Support
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
     // Room Database
     implementation("androidx.room:room-runtime:2.8.4")
     implementation("androidx.room:room-ktx:2.8.4")

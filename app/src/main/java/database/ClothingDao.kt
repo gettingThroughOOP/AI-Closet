@@ -65,4 +65,61 @@ interface ClothingDao {
         """
     )
     suspend fun deleteAllClothingForUser(userId: String): Int
+    // 7. Get all clothing items for cloud synchronization
+    @Query(
+        """
+    SELECT * FROM clothing_items
+    WHERE userId = :userId
+    ORDER BY createdAt DESC
+    """
+    )
+    suspend fun getClothingListByUser(
+        userId: String
+    ): List<ClothingEntity>
+
+    // 8. Find a clothing item by its cloud ID
+    @Query(
+        """
+    SELECT * FROM clothing_items
+    WHERE userId = :userId AND cloudId = :cloudId
+    LIMIT 1
+    """
+    )
+    suspend fun getClothingByCloudId(
+        userId: String,
+        cloudId: String
+    ): ClothingEntity?
+
+    // 9. Assign a cloud ID to an existing clothing item
+    @Query(
+        """
+    UPDATE clothing_items
+    SET cloudId = :cloudId
+    WHERE id = :itemId AND userId = :userId
+    AND cloudId IS NULL
+    """
+    )
+    suspend fun updateCloudId(
+        itemId: Long,
+        userId: String,
+        cloudId: String
+    ): Int
+
+    // 10. Delete a clothing item by its cloud ID
+    @Query(
+        """
+    DELETE FROM clothing_items
+    WHERE userId = :userId AND cloudId = :cloudId
+    """
+    )
+    suspend fun deleteClothingByCloudId(
+        userId: String,
+        cloudId: String
+    ): Int
+
+    // 11. Update an existing clothing item
+    @androidx.room.Update
+    suspend fun updateClothing(
+        item: ClothingEntity
+    ): Int
 }

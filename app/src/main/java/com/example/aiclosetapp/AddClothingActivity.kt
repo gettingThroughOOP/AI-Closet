@@ -1,19 +1,18 @@
 package com.example.aiclosetapp
 
-import android.graphics.Bitmap
-import android.graphics.ImageDecoder
-import android.os.Build
-import android.webkit.MimeTypeMap
-
 import android.app.Activity
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.ImageDecoder
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.MimeTypeMap
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -27,7 +26,11 @@ import androidx.appcompat.app.AppCompatActivity
 
 import com.example.aiclosetapp.database.ClothingDatabase
 import com.example.aiclosetapp.database.ClothingEntity
+import com.example.aiclosetapp.database.CloudSyncManager
 import com.google.firebase.auth.FirebaseAuth
+
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 
 import java.io.File
 import java.util.UUID
@@ -111,6 +114,7 @@ class AddClothingActivity : AppCompatActivity() {
     // ---------------------------------------------------------
 
     override fun onCreate(savedInstanceState: Bundle?) {
+
         super.onCreate(savedInstanceState)
 
         setContentView(R.layout.activity_add_clothing)
@@ -150,7 +154,7 @@ class AddClothingActivity : AppCompatActivity() {
             ).show()
         }
 
-        // Save clothing item locally
+        // Save clothing locally and synchronize with Firestore
         btnSaveItem.setOnClickListener {
 
             val name = etItemName.text
@@ -208,6 +212,7 @@ class AddClothingActivity : AppCompatActivity() {
                     position: Int,
                     id: Long
                 ) {
+
                     val selectedCategory = categories[position]
 
                     val subCategories =
@@ -215,12 +220,14 @@ class AddClothingActivity : AppCompatActivity() {
 
                     val currentItems =
                         (0 until spinnerSubCategory.count).map {
+
                             spinnerSubCategory
                                 .getItemAtPosition(it)
                                 .toString()
                         }
 
                     if (currentItems != subCategories.toList()) {
+
                         spinnerSubCategory.adapter =
                             createWhiteTextAdapter(subCategories)
                     }
@@ -278,6 +285,7 @@ class AddClothingActivity : AppCompatActivity() {
                 } ?: error("Could not decode clothing image")
         }
     }
+
     // ---------------------------------------------------------
     // 3. ON-DEVICE AI ANALYSIS
     // ---------------------------------------------------------
@@ -397,10 +405,12 @@ class AddClothingActivity : AppCompatActivity() {
             val text = value?.toString()?.trim().orEmpty()
 
             if (text.isBlank() || text == "unknown") {
+
                 return "Unknown"
             }
 
             return text.replaceFirstChar {
+
                 it.uppercase()
             }
         }
@@ -420,17 +430,21 @@ class AddClothingActivity : AppCompatActivity() {
                 "dresses"
             )
         ) {
+
             when (
                 predictions["sleeve_length"]
                     ?.toString()
                     ?.lowercase()
             ) {
+
                 "short" -> "Short Sleeve"
                 "long" -> "Long Sleeve"
                 "sleeveless" -> "Sleeveless"
                 else -> "Unknown"
             }
+
         } else {
+
             "N/A"
         }
 
@@ -440,27 +454,33 @@ class AddClothingActivity : AppCompatActivity() {
                 ?.takeIf { it.isNotBlank() }
 
         val season = ClothingRules.estimateSeason(
+
             subcategory =
                 predictions["subcategory"] as? String ?: "",
+
             sleeveLength =
                 predictions["sleeve_length"] as? String ?: "",
+
             material =
                 predictions["material"] as? String ?: ""
+
         ).joinToString(", ") {
+
             formatValue(it)
         }
 
         tvAiAnalysis.text = """
-        Color: ${formatValue(predictions["color"])}
-        Secondary Color: ${secondaryColor?.let { formatValue(it) } ?: "None"}
-        Style: ${formatValue(predictions["style"])}
-        Pattern: ${formatValue(predictions["pattern"])}
-        Sleeve Length: $sleeve
-        Material: ${formatValue(predictions["material"])}
-        Formality: ${formatValue(predictions["formality"])}
-        Estimated Season: $season
-    """.trimIndent()
+            Color: ${formatValue(predictions["color"])}
+            Secondary Color: ${secondaryColor?.let { formatValue(it) } ?: "None"}
+            Style: ${formatValue(predictions["style"])}
+            Pattern: ${formatValue(predictions["pattern"])}
+            Sleeve Length: $sleeve
+            Material: ${formatValue(predictions["material"])}
+            Formality: ${formatValue(predictions["formality"])}
+            Estimated Season: $season
+        """.trimIndent()
     }
+
     private fun setDetectedCategory(
         category: String,
         subCategory: String
@@ -594,6 +614,7 @@ class AddClothingActivity : AppCompatActivity() {
         if (categoryPosition < 0) {
 
             btnSaveItem.isEnabled = true
+
             return
         }
 
@@ -653,7 +674,7 @@ class AddClothingActivity : AppCompatActivity() {
     }
 
     // ---------------------------------------------------------
-    // 5. SAVE CLOTHING TO ROOM DATABASE
+    // 5. SAVE CLOTHING TO ROOM AND FIRESTORE
     // ---------------------------------------------------------
 
     private fun saveClothingLocally(
@@ -724,6 +745,9 @@ class AddClothingActivity : AppCompatActivity() {
 
             var savedImageFile: File? = null
 
+            // Protect locally saved images from cloud sync failures
+            var localSaveCompleted = false
+
             try {
 
                 // Step 1: Create permanent image directory
@@ -735,10 +759,12 @@ class AddClothingActivity : AppCompatActivity() {
                 if (!imageDirectory.exists()) {
 
                     check(imageDirectory.mkdirs()) {
+
                         "Could not create clothing image directory"
                     }
                 }
-                //Step 2: Determine the original image format
+
+                // Step 2: Determine the original image format
                 val sourceUri = Uri.parse(imageUriString)
 
                 val mimeType = contentResolver.getType(sourceUri)
@@ -750,7 +776,7 @@ class AddClothingActivity : AppCompatActivity() {
 
                 } ?: "img"
 
-// Create a unique image filename
+                // Create a unique image filename
                 val imageFile = File(
                     imageDirectory,
                     "${UUID.randomUUID()}.$extension"
@@ -758,7 +784,7 @@ class AddClothingActivity : AppCompatActivity() {
 
                 savedImageFile = imageFile
 
-// Step 3: Copy original image into internal storage
+                // Step 3: Copy original image into internal storage
                 contentResolver.openInputStream(sourceUri)
                     ?.use { inputStream ->
 
@@ -768,10 +794,17 @@ class AddClothingActivity : AppCompatActivity() {
                         }
 
                     } ?: error("Could not read clothing image")
+
                 val finalSeason = ClothingRules.estimateSeason(
+
                     subcategory = clothingSubCategory,
-                    sleeveLength = aiPredictions["sleeve_length"] as? String ?: "",
-                    material = aiPredictions["material"] as? String ?: ""
+
+                    sleeveLength =
+                        aiPredictions["sleeve_length"] as? String ?: "",
+
+                    material =
+                        aiPredictions["material"] as? String ?: ""
+
                 ).joinToString(",")
 
                 // Step 4: Create Room entity
@@ -802,36 +835,94 @@ class AddClothingActivity : AppCompatActivity() {
                     formality =
                         aiPredictions["formality"] as? String,
 
-                    material = aiPredictions["material"] as? String,
+                    material =
+                        aiPredictions["material"] as? String,
 
-                    season = finalSeason
+                    season = finalSeason,
+
+                    // Unique ID shared across devices
+                    cloudId = UUID.randomUUID().toString()
                 )
 
                 // Step 5: Insert clothing into Room
                 val database =
                     ClothingDatabase.getDatabase(applicationContext)
 
-                val clothingId =
-                    kotlinx.coroutines.runBlocking {
+                val clothingId = runBlocking {
 
-                        database.clothingDao()
-                            .insertClothing(clothingItem)
+                    check(
+                        FirebaseAuth.getInstance().currentUser?.uid == userId
+                    ) {
+                        "The authenticated user has changed."
                     }
+
+                    database.clothingDao()
+                        .insertClothing(clothingItem)
+                }
+
+                localSaveCompleted = true
 
                 Log.d(
                     "ROOM_DATABASE",
                     "Clothing saved successfully. ID: $clothingId"
                 )
 
-                // Step 6: Return to MainClosetActivity
+                // Step 6: Synchronize the new item with Firestore
+                val cloudSyncSuccessful = try {
+
+                    runBlocking {
+
+                        withTimeout(15000L) {
+
+                            CloudSyncManager(applicationContext)
+                                .syncNewClothing(
+
+                                    userId = userId,
+
+                                    clothingId = clothingId
+                                )
+                        }
+                    }
+
+                    Log.d(
+                        "CLOUD_SYNC",
+                        "Clothing uploaded successfully. ID: $clothingId"
+                    )
+
+                    true
+
+                } catch (e: Exception) {
+
+                    // Keep the local clothing even if cloud sync fails
+                    Log.w(
+                        "CLOUD_SYNC",
+                        "Clothing saved locally. Cloud sync not confirmed.",
+                        e
+                    )
+
+                    false
+                }
+
+                // Step 7: Return to MainClosetActivity
                 runOnUiThread {
 
                     if (!isFinishing && !isDestroyed) {
 
                         Toast.makeText(
+
                             this@AddClothingActivity,
-                            "Clothing saved successfully!",
+
+                            if (cloudSyncSuccessful) {
+
+                                "Clothing saved and synced successfully!"
+
+                            } else {
+
+                                "Clothing saved locally. Cloud sync pending."
+                            },
+
                             Toast.LENGTH_SHORT
+
                         ).show()
 
                         val resultIntent = Intent().apply {
@@ -873,12 +964,15 @@ class AddClothingActivity : AppCompatActivity() {
 
             } catch (e: Exception) {
 
-                // Remove copied image if database insertion failed
-                savedImageFile?.delete()
+                // Only remove the image if local saving failed
+                if (!localSaveCompleted) {
+
+                    savedImageFile?.delete()
+                }
 
                 Log.e(
                     "ROOM_DATABASE",
-                    "Failed to save clothing locally",
+                    "Failed to complete clothing save",
                     e
                 )
 
@@ -886,14 +980,29 @@ class AddClothingActivity : AppCompatActivity() {
 
                     if (!isFinishing && !isDestroyed) {
 
-                        btnSaveItem.isEnabled = true
-                        btnRetakePhoto.isEnabled = true
+                        if (localSaveCompleted) {
 
-                        Toast.makeText(
-                            this@AddClothingActivity,
-                            "Failed to save clothing: ${e.message}",
-                            Toast.LENGTH_LONG
-                        ).show()
+                            Toast.makeText(
+                                this@AddClothingActivity,
+                                "Clothing saved locally.",
+                                Toast.LENGTH_LONG
+                            ).show()
+
+                            setResult(Activity.RESULT_OK)
+
+                            finish()
+
+                        } else {
+
+                            btnSaveItem.isEnabled = true
+                            btnRetakePhoto.isEnabled = true
+
+                            Toast.makeText(
+                                this@AddClothingActivity,
+                                "Failed to save clothing: ${e.message}",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
                     }
                 }
             }
@@ -910,9 +1019,13 @@ class AddClothingActivity : AppCompatActivity() {
     ): ArrayAdapter<String> {
 
         val adapter = object : ArrayAdapter<String>(
+
             this,
+
             android.R.layout.simple_spinner_item,
+
             items
+
         ) {
 
             override fun getView(

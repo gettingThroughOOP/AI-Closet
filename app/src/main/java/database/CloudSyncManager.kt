@@ -3,7 +3,10 @@ package com.example.aiclosetapp.database
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
 import android.util.Log
+
+import androidx.exifinterface.media.ExifInterface
 
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.Blob
@@ -19,6 +22,7 @@ import kotlinx.coroutines.withContext
 
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.security.MessageDigest
 import java.util.UUID
 
 class CloudSyncManager(context: Context) {
@@ -45,6 +49,9 @@ class CloudSyncManager(context: Context) {
         private const val TARGET_IMAGE_BYTES = 150 * 1024
 
         private const val MAX_IMAGE_BYTES = 500 * 1024
+
+        // Version 2 includes EXIF orientation correction
+        private const val IMAGE_VERSION = 2L
     }
 
     // ---------------------------------------------------------
@@ -66,7 +73,177 @@ class CloudSyncManager(context: Context) {
             .collection("clothing")
 
     // ---------------------------------------------------------
-    // 2. IMAGE COMPRESSION
+    // 2. READ EXIF ORIENTATION
+    // ---------------------------------------------------------
+
+    private fun getImageOrientation(imagePath: String): Int {
+
+        return try {
+
+            val exif = ExifInterface(imagePath)
+
+            exif.getAttributeInt(
+
+                ExifInterface.TAG_ORIENTATION,
+
+                ExifInterface.ORIENTATION_NORMAL
+            )
+
+        } catch (e: Exception) {
+
+            Log.w(
+                TAG,
+                "Unable to read EXIF orientation: $imagePath",
+                e
+            )
+
+            ExifInterface.ORIENTATION_NORMAL
+        }
+    }
+
+    private fun needsOrientationCorrection(
+        orientation: Int
+    ): Boolean {
+
+        return orientation in setOf(
+
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL,
+
+            ExifInterface.ORIENTATION_ROTATE_180,
+
+            ExifInterface.ORIENTATION_FLIP_VERTICAL,
+
+            ExifInterface.ORIENTATION_TRANSPOSE,
+
+            ExifInterface.ORIENTATION_ROTATE_90,
+
+            ExifInterface.ORIENTATION_TRANSVERSE,
+
+            ExifInterface.ORIENTATION_ROTATE_270
+        )
+    }
+
+    // ---------------------------------------------------------
+    // 3. CORRECT IMAGE ORIENTATION
+    // ---------------------------------------------------------
+
+    private fun correctImageOrientation(
+
+        bitmap: Bitmap,
+
+        orientation: Int
+
+    ): Bitmap {
+
+        val matrix = Matrix()
+
+        when (orientation) {
+
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> {
+
+                matrix.setScale(-1f, 1f)
+            }
+
+            ExifInterface.ORIENTATION_ROTATE_180 -> {
+
+                matrix.setRotate(180f)
+            }
+
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> {
+
+                matrix.setScale(1f, -1f)
+            }
+
+            ExifInterface.ORIENTATION_TRANSPOSE -> {
+
+                matrix.setRotate(90f)
+
+                matrix.postScale(-1f, 1f)
+            }
+
+            ExifInterface.ORIENTATION_ROTATE_90 -> {
+
+                matrix.setRotate(90f)
+            }
+
+            ExifInterface.ORIENTATION_TRANSVERSE -> {
+
+                matrix.setRotate(-90f)
+
+                matrix.postScale(-1f, 1f)
+            }
+
+            ExifInterface.ORIENTATION_ROTATE_270 -> {
+
+                matrix.setRotate(270f)
+            }
+
+            else -> return bitmap
+        }
+
+        return Bitmap.createBitmap(
+
+            bitmap,
+
+            0,
+
+            0,
+
+            bitmap.width,
+
+            bitmap.height,
+
+            matrix,
+
+            true
+        )
+    }
+
+    // ---------------------------------------------------------
+    // 4. IMAGE HASH
+    // ---------------------------------------------------------
+
+    private fun calculateHash(bytes: ByteArray): String {
+
+        return MessageDigest.getInstance("SHA-256")
+            .digest(bytes)
+            .joinToString("") { byte ->
+
+                (byte.toInt() and 0xff)
+                    .toString(16)
+                    .padStart(2, '0')
+            }
+    }
+
+    private fun calculateFileHash(file: File): String {
+
+        val digest = MessageDigest.getInstance("SHA-256")
+
+        file.inputStream().use { input ->
+
+            val buffer = ByteArray(8192)
+
+            while (true) {
+
+                val count = input.read(buffer)
+
+                if (count == -1) break
+
+                digest.update(buffer, 0, count)
+            }
+        }
+
+        return digest.digest()
+            .joinToString("") { byte ->
+
+                (byte.toInt() and 0xff)
+                    .toString(16)
+                    .padStart(2, '0')
+            }
+    }
+
+    // ---------------------------------------------------------
+    // 5. IMAGE COMPRESSION WITH EXIF CORRECTION
     // ---------------------------------------------------------
 
     private fun compressImage(imagePath: String): ByteArray {
@@ -78,19 +255,25 @@ class CloudSyncManager(context: Context) {
             "Image file not found: $imagePath"
         }
 
+        val orientation = getImageOrientation(imagePath)
+
         val bounds = BitmapFactory.Options().apply {
 
             inJustDecodeBounds = true
         }
 
         BitmapFactory.decodeFile(
+
             file.absolutePath,
+
             bounds
         )
 
         require(
+
             bounds.outWidth > 0 &&
                     bounds.outHeight > 0
+
         ) {
 
             "Invalid image file."
@@ -99,8 +282,10 @@ class CloudSyncManager(context: Context) {
         var sampleSize = 1
 
         while (
+
             maxOf(bounds.outWidth, bounds.outHeight) /
             sampleSize > MAX_IMAGE_SIZE * 2
+
         ) {
 
             sampleSize *= 2
@@ -112,39 +297,56 @@ class CloudSyncManager(context: Context) {
         }
 
         val original = BitmapFactory.decodeFile(
+
             file.absolutePath,
+
             options
+
         ) ?: error("Unable to decode image.")
 
-        val scale = minOf(
-            1f,
-            MAX_IMAGE_SIZE.toFloat() /
-                    maxOf(original.width, original.height)
-        )
+        var corrected = original
 
-        val resized = if (scale < 1f) {
-
-            Bitmap.createScaledBitmap(
-
-                original,
-
-                (original.width * scale)
-                    .toInt()
-                    .coerceAtLeast(1),
-
-                (original.height * scale)
-                    .toInt()
-                    .coerceAtLeast(1),
-
-                true
-            )
-
-        } else {
-
-            original
-        }
+        var resized = original
 
         try {
+
+            // Correct orientation before JPEG compression
+            corrected = correctImageOrientation(
+
+                bitmap = original,
+
+                orientation = orientation
+            )
+
+            val scale = minOf(
+
+                1f,
+
+                MAX_IMAGE_SIZE.toFloat() /
+                        maxOf(corrected.width, corrected.height)
+            )
+
+            resized = if (scale < 1f) {
+
+                Bitmap.createScaledBitmap(
+
+                    corrected,
+
+                    (corrected.width * scale)
+                        .toInt()
+                        .coerceAtLeast(1),
+
+                    (corrected.height * scale)
+                        .toInt()
+                        .coerceAtLeast(1),
+
+                    true
+                )
+
+            } else {
+
+                corrected
+            }
 
             var quality = 85
 
@@ -155,9 +357,13 @@ class CloudSyncManager(context: Context) {
                 bytes = ByteArrayOutputStream().use { output ->
 
                     check(
+
                         resized.compress(
+
                             Bitmap.CompressFormat.JPEG,
+
                             quality,
+
                             output
                         )
                     )
@@ -168,6 +374,7 @@ class CloudSyncManager(context: Context) {
                 quality -= 10
 
             } while (
+
                 bytes.size > TARGET_IMAGE_BYTES &&
                 quality >= 35
             )
@@ -177,13 +384,30 @@ class CloudSyncManager(context: Context) {
                 "Compressed image exceeds the allowed size."
             }
 
+            Log.d(
+
+                TAG,
+
+                "Image compressed: " +
+                        "orientation=$orientation, " +
+                        "size=${bytes.size / 1024} KB"
+            )
+
             return bytes
 
         } finally {
 
-            if (resized !== original) {
+            if (
+                resized !== corrected &&
+                resized !== original
+            ) {
 
                 resized.recycle()
+            }
+
+            if (corrected !== original) {
+
+                corrected.recycle()
             }
 
             original.recycle()
@@ -191,11 +415,13 @@ class CloudSyncManager(context: Context) {
     }
 
     // ---------------------------------------------------------
-    // 3. ASSIGN CLOUD ID TO EXISTING CLOTHING
+    // 6. ASSIGN CLOUD ID TO EXISTING CLOTHING
     // ---------------------------------------------------------
 
     private suspend fun ensureCloudId(
+
         item: ClothingEntity
+
     ): ClothingEntity {
 
         if (item.cloudId != null) {
@@ -224,11 +450,13 @@ class CloudSyncManager(context: Context) {
     }
 
     // ---------------------------------------------------------
-    // 4. UPLOAD CLOTHING TO FIRESTORE
+    // 7. UPLOAD CLOTHING TO FIRESTORE
     // ---------------------------------------------------------
 
     private suspend fun uploadClothing(
+
         item: ClothingEntity
+
     ) {
 
         requireUser(item.userId)
@@ -276,6 +504,10 @@ class CloudSyncManager(context: Context) {
 
             "image" to Blob.fromBytes(imageBytes),
 
+            "imageVersion" to IMAGE_VERSION,
+
+            "imageHash" to calculateHash(imageBytes),
+
             "deleted" to false
         )
 
@@ -304,13 +536,161 @@ class CloudSyncManager(context: Context) {
         }
 
         Log.d(
+
             TAG,
+
             "Clothing available in cloud: $cloudId"
         )
     }
 
     // ---------------------------------------------------------
-    // 5. SYNCHRONIZE NEW CLOTHING
+    // 8. REPAIR LEGACY CLOUD IMAGE
+    // ---------------------------------------------------------
+
+    private suspend fun repairCloudImage(
+
+        item: ClothingEntity
+
+    ): Boolean {
+
+        requireUser(item.userId)
+
+        val cloudId = item.cloudId ?: return false
+
+        val localFile = File(item.imagePath)
+
+        if (!localFile.exists()) {
+
+            return false
+        }
+
+        val orientation = getImageOrientation(item.imagePath)
+
+        // A previously downloaded JPEG has no useful
+        // EXIF orientation information.
+        // Do not use it to overwrite the cloud image.
+        if (!needsOrientationCorrection(orientation)) {
+
+            return false
+        }
+
+        val correctedBytes = compressImage(item.imagePath)
+
+        val correctedHash = calculateHash(correctedBytes)
+
+        val localHash = calculateFileHash(localFile)
+
+        val document = clothingCollection(item.userId)
+            .document(cloudId)
+
+        requireUser(item.userId)
+
+        val repaired = firestore.runTransaction { transaction ->
+
+            val snapshot = transaction.get(document)
+
+            if (
+                !snapshot.exists() ||
+                snapshot.getBoolean("deleted") == true
+            ) {
+
+                return@runTransaction false
+            }
+
+            val currentVersion =
+                snapshot.getLong("imageVersion") ?: 1L
+
+            if (currentVersion >= IMAGE_VERSION) {
+
+                return@runTransaction false
+            }
+
+            val previousImage = snapshot
+                .getBlob("image")
+                ?.toBytes()
+                ?: return@runTransaction false
+
+            val previousHash = calculateHash(previousImage)
+
+            // Do not repair from an identical downloaded copy.
+            if (localHash == previousHash) {
+
+                return@runTransaction false
+            }
+
+            // Preserve clothing metadata and Cloud ID.
+            transaction.update(
+
+                document,
+
+                mapOf<String, Any>(
+
+                    "image" to Blob.fromBytes(correctedBytes),
+
+                    "imageVersion" to IMAGE_VERSION,
+
+                    "imageHash" to correctedHash,
+
+                    "legacyImageHash" to previousHash,
+
+                    "imageUpdatedAt" to System.currentTimeMillis()
+                )
+            )
+
+            true
+
+        }.await()
+
+        if (repaired) {
+
+            Log.d(
+
+                TAG,
+
+                "Legacy cloud image repaired: $cloudId"
+            )
+        }
+
+        return repaired
+    }
+
+    // ---------------------------------------------------------
+    // 9. CHECK WHETHER LOCAL IMAGE NEEDS REFRESH
+    // ---------------------------------------------------------
+
+    private fun shouldRefreshLocalImage(
+
+        item: ClothingEntity,
+
+        cloudImageVersion: Long,
+
+        legacyImageHash: String?
+
+    ): Boolean {
+
+        val localFile = File(item.imagePath)
+
+        if (!localFile.exists()) {
+
+            return true
+        }
+
+        if (
+            cloudImageVersion < IMAGE_VERSION ||
+            legacyImageHash.isNullOrBlank()
+        ) {
+
+            return false
+        }
+
+        // Refresh only files matching the previous
+        // incorrectly compressed cloud image.
+        // Preserve original photographs on the source device.
+        return calculateFileHash(localFile) == legacyImageHash
+    }
+
+    // ---------------------------------------------------------
+    // 10. SYNCHRONIZE NEW CLOTHING
     // ---------------------------------------------------------
 
     suspend fun syncNewClothing(
@@ -318,6 +698,7 @@ class CloudSyncManager(context: Context) {
         userId: String,
 
         clothingId: Long
+
     ) {
 
         withContext(Dispatchers.IO) {
@@ -340,11 +721,13 @@ class CloudSyncManager(context: Context) {
     }
 
     // ---------------------------------------------------------
-    // 6. REMOVE LOCAL CLOTHING AND IMAGE
+    // 11. REMOVE LOCAL CLOTHING AND IMAGE
     // ---------------------------------------------------------
 
     private suspend fun removeLocalClothing(
+
         item: ClothingEntity
+
     ): Boolean {
 
         requireUser(item.userId)
@@ -363,7 +746,9 @@ class CloudSyncManager(context: Context) {
             if (imageFile.exists() && !imageFile.delete()) {
 
                 Log.w(
+
                     TAG,
+
                     "Could not delete image: ${imageFile.absolutePath}"
                 )
             }
@@ -375,7 +760,7 @@ class CloudSyncManager(context: Context) {
     }
 
     // ---------------------------------------------------------
-    // 7. DELETE CLOTHING FROM CLOUD AND ROOM
+    // 12. DELETE CLOTHING FROM CLOUD AND ROOM
     // ---------------------------------------------------------
 
     suspend fun deleteClothing(
@@ -402,7 +787,6 @@ class CloudSyncManager(context: Context) {
 
             val cloudId = requireNotNull(clothing.cloudId)
 
-            // Keep a deletion marker to prevent re-upload
             val deletedData = hashMapOf<String, Any>(
 
                 "cloudId" to cloudId,
@@ -419,7 +803,6 @@ class CloudSyncManager(context: Context) {
             val document = clothingCollection(userId)
                 .document(cloudId)
 
-            // Commit the deletion marker before removing local data
             firestore.runTransaction { transaction ->
 
                 transaction.set(document, deletedData)
@@ -433,7 +816,9 @@ class CloudSyncManager(context: Context) {
             val deleted = removeLocalClothing(clothing)
 
             Log.d(
+
                 TAG,
+
                 "Clothing deletion synchronized: $cloudId"
             )
 
@@ -442,7 +827,7 @@ class CloudSyncManager(context: Context) {
     }
 
     // ---------------------------------------------------------
-    // 8. SYNCHRONIZE ENTIRE WARDROBE
+    // 13. SYNCHRONIZE ENTIRE WARDROBE
     // ---------------------------------------------------------
 
     suspend fun syncClothing(userId: String) {
@@ -455,37 +840,57 @@ class CloudSyncManager(context: Context) {
 
                 val collection = clothingCollection(userId)
 
-                Log.d(TAG, "Starting wardrobe synchronization")
+                Log.d(
+
+                    TAG,
+
+                    "Starting wardrobe synchronization"
+                )
 
                 // Read the current cloud state
                 val initialSnapshot = collection
+
                     .get(Source.SERVER)
+
                     .await()
 
-                val existingCloudIds = initialSnapshot.documents
-                    .map { it.id }
-                    .toSet()
+                val cloudDocuments =
+                    initialSnapshot.documents.associateBy {
+
+                        it.id
+                    }
 
                 val deletedCloudIds = initialSnapshot.documents
-                    .filter { it.getBoolean("deleted") == true }
+
+                    .filter {
+
+                        it.getBoolean("deleted") == true
+                    }
+
                     .map { it.id }
+
                     .toSet()
 
-                // Load existing local clothing
                 val localItems =
                     clothingDao.getClothingListByUser(userId)
 
                 var uploadFailures = 0
 
-                // Upload existing local clothing
+                var repairCount = 0
+
+                // -------------------------------------------------
+                // UPLOAD LOCAL ITEMS AND REPAIR LEGACY IMAGES
+                // -------------------------------------------------
+
                 for (item in localItems) {
 
                     requireUser(userId)
 
-                    // Remove clothing deleted on another device
                     if (
+
                         item.cloudId != null &&
                         item.cloudId in deletedCloudIds
+
                     ) {
 
                         removeLocalClothing(item)
@@ -495,35 +900,69 @@ class CloudSyncManager(context: Context) {
 
                     val clothing = ensureCloudId(item)
 
-                    if (clothing.cloudId !in existingCloudIds) {
+                    val cloudDocument =
+                        cloudDocuments[clothing.cloudId]
 
-                        try {
+                    try {
 
+                        if (cloudDocument == null) {
+
+                            // New clothing or existing local-only item
                             uploadClothing(clothing)
 
-                        } catch (e: CancellationException) {
+                        } else {
 
-                            throw e
+                            val imageVersion = cloudDocument
+                                .getLong("imageVersion")
+                                ?: 1L
 
-                        } catch (e: Exception) {
+                            if (imageVersion < IMAGE_VERSION) {
 
-                            uploadFailures++
+                                // Repair old images only when
+                                // the original EXIF data is available.
+                                if (repairCloudImage(clothing)) {
 
-                            Log.e(
-                                TAG,
-                                "Failed to upload clothing ${clothing.id}",
-                                e
-                            )
+                                    repairCount++
+                                }
+                            }
                         }
+
+                    } catch (e: CancellationException) {
+
+                        throw e
+
+                    } catch (e: Exception) {
+
+                        uploadFailures++
+
+                        Log.e(
+
+                            TAG,
+
+                            "Failed to synchronize clothing ${clothing.id}",
+
+                            e
+                        )
                     }
                 }
 
-                // Read updated cloud data
+                Log.d(
+
+                    TAG,
+
+                    "Repaired $repairCount legacy cloud images"
+                )
+
+                // -------------------------------------------------
+                // DOWNLOAD UPDATED CLOUD DATA
+                // -------------------------------------------------
+
                 val snapshot = collection
+
                     .get(Source.SERVER)
+
                     .await()
 
-                // Apply cloud deletions and download missing items
                 for (document in snapshot.documents) {
 
                     requireUser(userId)
@@ -537,7 +976,7 @@ class CloudSyncManager(context: Context) {
                         cloudId = cloudId
                     )
 
-                    // Apply deletion from another device
+                    // Apply cloud deletion
                     if (document.getBoolean("deleted") == true) {
 
                         if (existing != null) {
@@ -548,18 +987,36 @@ class CloudSyncManager(context: Context) {
                         continue
                     }
 
-                    // Keep the original local image when available
-                    if (
-                        existing != null &&
-                        File(existing.imagePath).exists()
-                    ) {
+                    val cloudImageVersion =
+                        document.getLong("imageVersion") ?: 1L
 
-                        continue
+                    val legacyImageHash =
+                        document.getString("legacyImageHash")
+
+                    // Keep original or already corrected local images
+                    if (existing != null) {
+
+                        val needsRefresh = shouldRefreshLocalImage(
+
+                            item = existing,
+
+                            cloudImageVersion = cloudImageVersion,
+
+                            legacyImageHash = legacyImageHash
+                        )
+
+                        if (!needsRefresh) {
+
+                            continue
+                        }
                     }
 
                     val imageBytes = document
+
                         .getBlob("image")
+
                         ?.toBytes()
+
                         ?: continue
 
                     val directory = File(
@@ -570,11 +1027,13 @@ class CloudSyncManager(context: Context) {
                     )
 
                     check(
+
                         directory.isDirectory ||
                                 directory.mkdirs() ||
                                 directory.isDirectory
                     )
 
+                    // A new filename also avoids stale image caches.
                     val imageFile = File(
 
                         directory,
@@ -586,78 +1045,126 @@ class CloudSyncManager(context: Context) {
 
                         imageFile.writeBytes(imageBytes)
 
-                        val clothing = ClothingEntity(
-
-                            id = existing?.id ?: 0,
-
-                            userId = userId,
-
-                            name =
-                                document.getString("name")
-                                    ?: "Clothing",
-
-                            category =
-                                document.getString("category")
-                                    ?: "Unknown",
-
-                            subCategory =
-                                document.getString("subCategory"),
-
-                            imagePath =
-                                imageFile.absolutePath,
-
-                            color =
-                                document.getString("color"),
-
-                            secondaryColor =
-                                document.getString("secondaryColor"),
-
-                            style =
-                                document.getString("style"),
-
-                            pattern =
-                                document.getString("pattern"),
-
-                            sleeveLength =
-                                document.getString("sleeveLength"),
-
-                            formality =
-                                document.getString("formality"),
-
-                            material =
-                                document.getString("material"),
-
-                            season =
-                                document.getString("season"),
-
-                            targetGender =
-                                document.getString("targetGender")
-                                    ?: "Unisex",
-
-                            createdAt =
-                                document.getLong("createdAt")
-                                    ?: System.currentTimeMillis(),
-
-                            cloudId = cloudId
-                        )
-
                         requireUser(userId)
 
                         if (existing == null) {
 
+                            // Download a clothing item for the first time.
+                            val clothing = ClothingEntity(
+
+                                id = 0,
+
+                                userId = userId,
+
+                                name =
+                                    document.getString("name")
+                                        ?: "Clothing",
+
+                                category =
+                                    document.getString("category")
+                                        ?: "Unknown",
+
+                                subCategory =
+                                    document.getString("subCategory"),
+
+                                imagePath =
+                                    imageFile.absolutePath,
+
+                                color =
+                                    document.getString("color"),
+
+                                secondaryColor =
+                                    document.getString("secondaryColor"),
+
+                                style =
+                                    document.getString("style"),
+
+                                pattern =
+                                    document.getString("pattern"),
+
+                                sleeveLength =
+                                    document.getString("sleeveLength"),
+
+                                formality =
+                                    document.getString("formality"),
+
+                                material =
+                                    document.getString("material"),
+
+                                season =
+                                    document.getString("season"),
+
+                                targetGender =
+                                    document.getString("targetGender")
+                                        ?: "Unisex",
+
+                                createdAt =
+                                    document.getLong("createdAt")
+                                        ?: System.currentTimeMillis(),
+
+                                cloudId = cloudId
+                            )
+
                             clothingDao.insertClothing(clothing)
+
+                            Log.d(
+
+                                TAG,
+
+                                "Downloaded clothing: $cloudId"
+                            )
 
                         } else {
 
+                            // Preserve the existing Room ID,
+                            // Cloud ID and all clothing attributes.
+                            val updatedClothing = existing.copy(
+
+                                imagePath = imageFile.absolutePath
+                            )
+
                             check(
-                                clothingDao.updateClothing(clothing) == 1
+
+                                clothingDao.updateClothing(
+                                    updatedClothing
+                                ) == 1
+                            )
+
+                            // Delete the old downloaded image only
+                            // after the database update succeeds.
+                            val oldImage = File(existing.imagePath)
+
+                            if (
+                                oldImage.exists() &&
+                                oldImage.absolutePath !=
+                                imageFile.absolutePath
+                            ) {
+
+                                if (!oldImage.delete()) {
+
+                                    Log.w(
+
+                                        TAG,
+
+                                        "Unable to remove old image: " +
+                                                oldImage.absolutePath
+                                    )
+                                }
+                            }
+
+                            Log.d(
+
+                                TAG,
+
+                                "Refreshed corrected local image: $cloudId"
                             )
                         }
 
-                        Log.d(
-                            TAG,
-                            "Downloaded clothing: $cloudId"
-                        )
+                    } catch (e: CancellationException) {
+
+                        // Avoid deleting a file that may already
+                        // be referenced by a committed Room update.
+                        throw e
 
                     } catch (e: Exception) {
 
@@ -670,12 +1177,15 @@ class CloudSyncManager(context: Context) {
                 if (uploadFailures > 0) {
 
                     error(
-                        "$uploadFailures clothing items could not be uploaded."
+
+                        "$uploadFailures clothing items could not be synchronized."
                     )
                 }
 
                 Log.d(
+
                     TAG,
+
                     "Wardrobe synchronization completed"
                 )
             }

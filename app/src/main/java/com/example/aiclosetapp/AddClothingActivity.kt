@@ -50,64 +50,63 @@ class AddClothingActivity : AppCompatActivity() {
     // Store AI predictions so they can be saved to Room
     private var aiPredictions: Map<String, Any?> = emptyMap()
 
-    private val categories = arrayOf(
-        "Tops",
-        "Bottoms",
-        "Footwear",
-        "Outerwear",
-        "Dresses"
-    )
-
-    private val subCategoryMap = mapOf(
-
-        "Tops" to arrayOf(
-            "T-Shirt",
-            "Shirt",
-            "Blouse",
-            "Polo Shirt",
-            "Sweater",
-            "Sweatshirt",
-            "Hoodie",
-            "Tank Top"
-        ),
-
-        "Bottoms" to arrayOf(
-            "Jeans",
-            "Pants",
-            "Shorts",
-            "Skirt",
-            "Leggings",
-            "Sweatpants"
-        ),
-
-        "Footwear" to arrayOf(
-            "Sneakers",
-            "Boots",
-            "Dress Shoes",
-            "Loafers",
-            "High Heels",
-            "Sandals",
-            "Flats",
-            "Slippers"
-        ),
-
-        "Outerwear" to arrayOf(
-            "Jacket",
-            "Coat",
-            "Blazer",
-            "Cardigan",
-            "Puffer Jacket",
-            "Windbreaker",
-            "Zip-Up Hoodie",
-            "Vest"
-        ),
-
-        "Dresses" to arrayOf(
-            "Dress",
-            "Formal Dress",
-            "Casual Dress"
+    private val categories by lazy {
+        arrayOf(
+            getString(R.string.cat_tops),
+            getString(R.string.cat_bottoms),
+            getString(R.string.cat_footwear),
+            getString(R.string.cat_outerwear),
+            getString(R.string.cat_dresses)
         )
-    )
+    }
+
+    private val subCategoryMap by lazy {
+        mapOf(
+            getString(R.string.cat_tops) to arrayOf(
+                getString(R.string.subcat_t_shirt),
+                getString(R.string.subcat_shirt),
+                getString(R.string.subcat_blouse),
+                getString(R.string.subcat_polo_shirt),
+                getString(R.string.subcat_sweater),
+                getString(R.string.subcat_sweatshirt),
+                getString(R.string.subcat_hoodie),
+                getString(R.string.subcat_tank_top)
+            ),
+            getString(R.string.cat_bottoms) to arrayOf(
+                getString(R.string.subcat_jeans),
+                getString(R.string.subcat_pants),
+                getString(R.string.subcat_shorts),
+                getString(R.string.subcat_skirt),
+                getString(R.string.subcat_leggings),
+                getString(R.string.subcat_sweatpants)
+            ),
+            getString(R.string.cat_footwear) to arrayOf(
+                getString(R.string.subcat_sneakers),
+                getString(R.string.subcat_boots),
+                getString(R.string.subcat_dress_shoes),
+                getString(R.string.subcat_loafers),
+                getString(R.string.subcat_high_heels),
+                getString(R.string.subcat_sandals),
+                getString(R.string.subcat_flats),
+                getString(R.string.subcat_slippers)
+            ),
+            getString(R.string.cat_outerwear) to arrayOf(
+                getString(R.string.subcat_jacket),
+                getString(R.string.subcat_coat),
+                getString(R.string.subcat_blazer),
+                getString(R.string.subcat_cardigan),
+                getString(R.string.subcat_puffer_jacket),
+                getString(R.string.subcat_windbreaker),
+                getString(R.string.subcat_zip_up_hoodie),
+                getString(R.string.subcat_vest)
+            ),
+            getString(R.string.cat_dresses) to arrayOf(
+                getString(R.string.subcat_dress),
+                getString(R.string.subcat_formal_dress),
+                getString(R.string.subcat_casual_dress)
+            )
+        )
+    }
 
     // ---------------------------------------------------------
     // 1. ACTIVITY INITIALIZATION
@@ -149,7 +148,7 @@ class AddClothingActivity : AppCompatActivity() {
 
             Toast.makeText(
                 this,
-                "No image selected",
+                getString(R.string.toast_no_image_selected),
                 Toast.LENGTH_LONG
             ).show()
         }
@@ -175,7 +174,7 @@ class AddClothingActivity : AppCompatActivity() {
 
                 Toast.makeText(
                     this,
-                    "No image selected",
+                    getString(R.string.toast_no_image_selected),
                     Toast.LENGTH_LONG
                 ).show()
 
@@ -300,7 +299,7 @@ class AddClothingActivity : AppCompatActivity() {
 
         Toast.makeText(
             this,
-            "Analyzing clothing on device...",
+            getString(R.string.toast_analyzing_clothing),
             Toast.LENGTH_SHORT
         ).show()
 
@@ -378,11 +377,11 @@ class AddClothingActivity : AppCompatActivity() {
 
                         btnSaveItem.isEnabled = true
 
-                        tvAiAnalysis.text = "AI analysis unavailable."
+                        tvAiAnalysis.text = getString(R.string.ai_analysis_unavailable)
 
                         Toast.makeText(
                             this@AddClothingActivity,
-                            "AI analysis failed: ${e.message}",
+                            getString(R.string.toast_ai_analysis_failed_format, e.message.orEmpty()),
                             Toast.LENGTH_LONG
                         ).show()
                     }
@@ -406,7 +405,7 @@ class AddClothingActivity : AppCompatActivity() {
 
             if (text.isBlank() || text == "unknown") {
 
-                return "Unknown"
+                return getString(R.string.ai_value_unknown)
             }
 
             return text.replaceFirstChar {
@@ -437,15 +436,15 @@ class AddClothingActivity : AppCompatActivity() {
                     ?.lowercase()
             ) {
 
-                "short" -> "Short Sleeve"
-                "long" -> "Long Sleeve"
-                "sleeveless" -> "Sleeveless"
-                else -> "Unknown"
+                "short" -> getString(R.string.sleeve_short)
+                "long" -> getString(R.string.sleeve_long)
+                "sleeveless" -> getString(R.string.sleeve_sleeveless)
+                else -> getString(R.string.ai_value_unknown)
             }
 
         } else {
 
-            "N/A"
+            getString(R.string.ai_value_na)
         }
 
         val secondaryColor =
@@ -469,16 +468,17 @@ class AddClothingActivity : AppCompatActivity() {
             formatValue(it)
         }
 
-        tvAiAnalysis.text = """
-            Color: ${formatValue(predictions["color"])}
-            Secondary Color: ${secondaryColor?.let { formatValue(it) } ?: "None"}
-            Style: ${formatValue(predictions["style"])}
-            Pattern: ${formatValue(predictions["pattern"])}
-            Sleeve Length: $sleeve
-            Material: ${formatValue(predictions["material"])}
-            Formality: ${formatValue(predictions["formality"])}
-            Estimated Season: $season
-        """.trimIndent()
+        tvAiAnalysis.text = getString(
+            R.string.ai_analysis_summary,
+            formatValue(predictions["color"]),
+            secondaryColor?.let { formatValue(it) } ?: getString(R.string.ai_value_none),
+            formatValue(predictions["style"]),
+            formatValue(predictions["pattern"]),
+            sleeve,
+            formatValue(predictions["material"]),
+            formatValue(predictions["formality"]),
+            season
+        )
     }
 
     private fun setDetectedCategory(
@@ -500,7 +500,7 @@ class AddClothingActivity : AppCompatActivity() {
             "sweater",
             "sweatshirt",
             "hoodie",
-            "tank top" -> "Tops"
+            "tank top" -> getString(R.string.cat_tops)
 
             // Bottoms
             "jeans",
@@ -508,7 +508,7 @@ class AddClothingActivity : AppCompatActivity() {
             "shorts",
             "skirt",
             "leggings",
-            "sweatpants" -> "Bottoms"
+            "sweatpants" -> getString(R.string.cat_bottoms)
 
             // Footwear
             "sneakers",
@@ -518,7 +518,7 @@ class AddClothingActivity : AppCompatActivity() {
             "high heels",
             "sandals",
             "flats",
-            "slippers" -> "Footwear"
+            "slippers" -> getString(R.string.cat_footwear)
 
             // Outerwear
             "jacket",
@@ -528,83 +528,83 @@ class AddClothingActivity : AppCompatActivity() {
             "puffer jacket",
             "windbreaker",
             "zip-up hoodie",
-            "vest" -> "Outerwear"
+            "vest" -> getString(R.string.cat_outerwear)
 
             // Dresses
             "dress",
             "formal dress",
-            "casual dress" -> "Dresses"
+            "casual dress" -> getString(R.string.cat_dresses)
 
             else -> when (category.trim().lowercase()) {
 
-                "top", "tops", "shirts" -> "Tops"
+                "top", "tops", "shirts" -> getString(R.string.cat_tops)
 
-                "bottom", "bottoms" -> "Bottoms"
+                "bottom", "bottoms" -> getString(R.string.cat_bottoms)
 
-                "footwear", "shoes" -> "Footwear"
+                "footwear", "shoes" -> getString(R.string.cat_footwear)
 
-                "outerwear" -> "Outerwear"
+                "outerwear" -> getString(R.string.cat_outerwear)
 
-                "dress", "dresses" -> "Dresses"
+                "dress", "dresses" -> getString(R.string.cat_dresses)
 
-                else -> "Tops"
+                else -> getString(R.string.cat_tops)
             }
         }
 
         val targetSubCategory = when (normalizedSubCategory) {
 
             // Tops
-            "t-shirt" -> "T-Shirt"
+            "t-shirt" -> getString(R.string.subcat_t_shirt)
 
             "button-up shirt",
-            "shirt" -> "Shirt"
+            "shirt" -> getString(R.string.subcat_shirt)
 
-            "blouse" -> "Blouse"
-            "polo shirt" -> "Polo Shirt"
-            "sweater" -> "Sweater"
-            "sweatshirt" -> "Sweatshirt"
-            "hoodie" -> "Hoodie"
-            "tank top" -> "Tank Top"
+            "blouse" -> getString(R.string.subcat_blouse)
+            "polo shirt" -> getString(R.string.subcat_polo_shirt)
+            "sweater" -> getString(R.string.subcat_sweater)
+            "sweatshirt" -> getString(R.string.subcat_sweatshirt)
+            "hoodie" -> getString(R.string.subcat_hoodie)
+            "tank top" -> getString(R.string.subcat_tank_top)
 
             // Bottoms
-            "jeans" -> "Jeans"
-            "pants" -> "Pants"
-            "shorts" -> "Shorts"
-            "skirt" -> "Skirt"
-            "leggings" -> "Leggings"
-            "sweatpants" -> "Sweatpants"
+            "jeans" -> getString(R.string.subcat_jeans)
+            "pants" -> getString(R.string.subcat_pants)
+            "shorts" -> getString(R.string.subcat_shorts)
+            "skirt" -> getString(R.string.subcat_skirt)
+            "leggings" -> getString(R.string.subcat_leggings)
+            "sweatpants" -> getString(R.string.subcat_sweatpants)
 
             // Footwear
-            "sneakers" -> "Sneakers"
-            "boots" -> "Boots"
-            "dress shoes" -> "Dress Shoes"
-            "loafers" -> "Loafers"
-            "high heels" -> "High Heels"
-            "sandals" -> "Sandals"
-            "flats" -> "Flats"
-            "slippers" -> "Slippers"
+            "sneakers" -> getString(R.string.subcat_sneakers)
+            "boots" -> getString(R.string.subcat_boots)
+            "dress shoes" -> getString(R.string.subcat_dress_shoes)
+            "loafers" -> getString(R.string.subcat_loafers)
+            "high heels" -> getString(R.string.subcat_high_heels)
+            "sandals" -> getString(R.string.subcat_sandals)
+            "flats" -> getString(R.string.subcat_flats)
+            "slippers" -> getString(R.string.subcat_slippers)
 
             // Outerwear
-            "jacket" -> "Jacket"
-            "coat" -> "Coat"
-            "blazer" -> "Blazer"
-            "cardigan" -> "Cardigan"
-            "puffer jacket" -> "Puffer Jacket"
-            "windbreaker" -> "Windbreaker"
-            "zip-up hoodie" -> "Zip-Up Hoodie"
-            "vest" -> "Vest"
+            "jacket" -> getString(R.string.subcat_jacket)
+            "coat" -> getString(R.string.subcat_coat)
+            "blazer" -> getString(R.string.subcat_blazer)
+            "cardigan" -> getString(R.string.subcat_cardigan)
+            "puffer jacket" -> getString(R.string.subcat_puffer_jacket)
+            "windbreaker" -> getString(R.string.subcat_windbreaker)
+            "zip-up hoodie" -> getString(R.string.subcat_zip_up_hoodie)
+            "vest" -> getString(R.string.subcat_vest)
 
             // Dresses
-            "dress" -> "Dress"
-            "formal dress" -> "Formal Dress"
-            "casual dress" -> "Casual Dress"
+            "dress" -> getString(R.string.subcat_dress)
+            "formal dress" -> getString(R.string.subcat_formal_dress)
+            "casual dress" -> getString(R.string.subcat_casual_dress)
 
             else -> subCategory.trim()
         }
 
         Toast.makeText(
             this,
-            "AI detected: $displayCategory / $targetSubCategory",
+            getString(R.string.toast_ai_detected_format, displayCategory, targetSubCategory),
             Toast.LENGTH_SHORT
         ).show()
 
@@ -665,7 +665,7 @@ class AddClothingActivity : AppCompatActivity() {
 
             Toast.makeText(
                 this,
-                "AI detected $targetSubCategory. Please select the correct category.",
+                getString(R.string.toast_ai_select_category_format, targetSubCategory),
                 Toast.LENGTH_LONG
             ).show()
         }
@@ -690,7 +690,7 @@ class AddClothingActivity : AppCompatActivity() {
 
             Toast.makeText(
                 this,
-                "Please log in before saving clothing.",
+                getString(R.string.toast_login_before_saving),
                 Toast.LENGTH_LONG
             ).show()
 
@@ -712,11 +712,11 @@ class AddClothingActivity : AppCompatActivity() {
         // Preserve existing category naming for Room
         val clothingCategory = when (selectedCategory) {
 
-            "Tops", "Shirts" -> "top"
-            "Bottoms" -> "bottom"
-            "Footwear" -> "footwear"
-            "Outerwear" -> "outerwear"
-            "Dresses" -> "dress"
+            getString(R.string.cat_tops), "Shirts" -> "top"
+            getString(R.string.cat_bottoms) -> "bottom"
+            getString(R.string.cat_footwear) -> "footwear"
+            getString(R.string.cat_outerwear) -> "outerwear"
+            getString(R.string.cat_dresses) -> "dress"
 
             else -> "top"
         }
@@ -725,10 +725,10 @@ class AddClothingActivity : AppCompatActivity() {
             selectedSubCategory.trim()
         ) {
 
-            "T-Shirt" -> "t-shirt"
+            getString(R.string.subcat_t_shirt) -> "t-shirt"
 
             // Preserve compatibility with previously saved items
-            "Shirt",
+            getString(R.string.subcat_shirt),
             "Dress Shirt",
             "Button-Up Shirt" -> "shirt"
 
@@ -914,11 +914,11 @@ class AddClothingActivity : AppCompatActivity() {
 
                             if (cloudSyncSuccessful) {
 
-                                "Clothing saved and synced successfully!"
+                                getString(R.string.toast_clothing_saved_and_synced)
 
                             } else {
 
-                                "Clothing saved locally. Cloud sync pending."
+                                getString(R.string.toast_clothing_saved_sync_pending)
                             },
 
                             Toast.LENGTH_SHORT
@@ -984,7 +984,7 @@ class AddClothingActivity : AppCompatActivity() {
 
                             Toast.makeText(
                                 this@AddClothingActivity,
-                                "Clothing saved locally.",
+                                getString(R.string.toast_clothing_saved_locally),
                                 Toast.LENGTH_LONG
                             ).show()
 
@@ -999,7 +999,7 @@ class AddClothingActivity : AppCompatActivity() {
 
                             Toast.makeText(
                                 this@AddClothingActivity,
-                                "Failed to save clothing: ${e.message}",
+                                getString(R.string.toast_failed_save_clothing_format, e.message.orEmpty()),
                                 Toast.LENGTH_LONG
                             ).show()
                         }

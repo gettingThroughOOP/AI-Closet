@@ -111,7 +111,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="16dp"
-                    android:text="AI Analysis Results"
+                    android:text="@string/ai_analysis_results_title"
                     android:textColor="#FFD700"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -120,7 +120,7 @@
                     android:id="@+id/tvAiAnalysis"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Analyzing clothing..."
+                    android:text="@string/analyzing_clothing_placeholder"
                     android:textColor="#FFFFFF"
                     android:textSize="15sp"
                     android:lineSpacingExtra="8dp" />

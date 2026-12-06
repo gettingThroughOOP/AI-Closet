@@ -7,6 +7,10 @@ import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
+import android.view.View
+import android.view.MenuItem
+import android.widget.ProgressBar
+import android.widget.LinearLayout
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
@@ -34,6 +38,8 @@ import com.google.firebase.auth.FirebaseAuth
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -389,9 +395,18 @@ class MainClosetActivity : AppCompatActivity() {
                 R.id.toolbar
             )
 
+        val repairMenuId = View.generateViewId()
+        toolbar.menu.add(0, repairMenuId, 100, "Repair All Cloud Images")
+            .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
+
         toolbar.setOnMenuItemClickListener { menuItem ->
 
             when (menuItem.itemId) {
+
+                repairMenuId -> {
+                    confirmAllImageRepair()
+                    true
+                }
 
                 R.id.action_settings -> {
 
@@ -1257,5 +1272,90 @@ class MainClosetActivity : AppCompatActivity() {
             .setView(dialogView)
             .setPositiveButton("Close", null)
             .show()
+    }
+
+    // ---------------------------------------------------------
+    // 18. REPAIR ALL CLOUD IMAGES
+    // ---------------------------------------------------------
+
+    private fun confirmAllImageRepair() {
+        val userId = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        if (userId != activeUserId) return
+        if (syncJob?.isActive == true) {
+            Toast.makeText(this, "Please wait until synchronization finishes.", Toast.LENGTH_LONG).show()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Repair All Cloud Images")
+            .setMessage(
+                "Only continue on the original device if all clothing photos are displayed correctly.\n\n" +
+                        "Local photos will be checked and re-uploaded when needed. Clothing details and saved outfits will not be changed.\n\n" +
+                        "Keep the app open until finished."
+            )
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Repair All") { _, _ -> repairAllImages(userId) }
+            .show()
+    }
+
+    private fun repairAllImages(userId: String) {
+        if (syncJob?.isActive == true ||
+            FirebaseAuth.getInstance().currentUser?.uid != userId ||
+            userId != activeUserId) return
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 32, 48, 32)
+        }
+        val progressText = TextView(this).apply {
+            text = "Preparing images..."
+            textSize = 16f
+        }
+        val progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progress = 0
+        }
+        container.addView(progressText)
+        container.addView(progressBar)
+        val progressDialog = AlertDialog.Builder(this)
+            .setTitle("Repairing Cloud Images")
+            .setView(container)
+            .setCancelable(false)
+            .create()
+        progressDialog.show()
+
+        syncJob = lifecycleScope.launch {
+            try {
+                val result = withTimeout(600000L) {
+                    cloudSyncManager.repairAllCloudImages(userId) { completed, total, name ->
+                        withContext(Dispatchers.Main) {
+                            progressBar.max = total.coerceAtLeast(1)
+                            progressBar.progress = completed
+                            progressText.text = "$completed / $total images processed\n\n$name"
+                        }
+                    }
+                }
+                progressDialog.dismiss()
+                if (FirebaseAuth.getInstance().currentUser?.uid != userId || isFinishing || isDestroyed) return@launch
+                AlertDialog.Builder(this@MainClosetActivity)
+                    .setTitle("Image Repair Finished")
+                    .setMessage(
+                        "Total images: ${result.total}\n" +
+                                "Re-uploaded: ${result.repaired}\n" +
+                                "Skipped: ${result.skipped}\n" +
+                                "Failed: ${result.failed}"
+                    )
+                    .setPositiveButton("OK", null)
+                    .show()
+            } catch (e: TimeoutCancellationException) {
+                Toast.makeText(this@MainClosetActivity, "Repair timed out. Please try again.", Toast.LENGTH_LONG).show()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("CLOUD_SYNC", "Bulk image repair failed", e)
+                Toast.makeText(this@MainClosetActivity, "Image repair failed: ${e.message}", Toast.LENGTH_LONG).show()
+            } finally {
+                progressDialog.dismiss()
+            }
+        }
     }
 }

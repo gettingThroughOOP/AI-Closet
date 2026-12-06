@@ -9,6 +9,12 @@ import android.os.Build
 import android.util.Log
 
 import androidx.exifinterface.media.ExifInterface
+import androidx.core.graphics.drawable.toBitmap
+import coil.imageLoader
+import coil.request.ImageRequest
+import coil.request.SuccessResult
+import coil.request.CachePolicy
+import coil.size.Scale
 
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.Blob
@@ -482,7 +488,8 @@ class CloudSyncManager(context: Context) {
 
     private suspend fun repairCloudImage(
         item: ClothingEntity,
-        previousImage: ByteArray
+        previousImage: ByteArray,
+        previousImageHashes: List<String>
     ): Boolean {
 
         requireUser(item.userId)
@@ -503,7 +510,7 @@ class CloudSyncManager(context: Context) {
         val localHash = calculateFileHash(localFile)
 
         // Do not repair using an unchanged downloaded copy.
-        if (localHash == previousHash) {
+        if (localHash == previousHash || localHash in previousImageHashes) {
 
             Log.d(
                 TAG,
@@ -597,6 +604,11 @@ class CloudSyncManager(context: Context) {
                     "imageVersion" to IMAGE_VERSION,
                     "imageHash" to correctedHash,
                     "legacyImageHash" to previousHash,
+                    "previousImageHashes" to (
+                            (snapshot.get("previousImageHashes") as? List<*>)
+                                ?.filterIsInstance<String>().orEmpty() +
+                                    listOfNotNull(snapshot.getString("legacyImageHash"), previousHash)
+                            ).distinct().filter { it != correctedHash },
                     "imageUpdatedAt" to System.currentTimeMillis()
                 )
             )
@@ -617,6 +629,225 @@ class CloudSyncManager(context: Context) {
         return repaired
     }
 
+
+    // ---------------------------------------------------------
+    // MANUAL CLOUD IMAGE REPAIR
+    // ---------------------------------------------------------
+
+    private suspend fun compressDisplayedImage(file: File): ByteArray {
+        val request = ImageRequest.Builder(appContext)
+            .data(android.net.Uri.fromFile(file))
+            .size(MAX_IMAGE_SIZE, MAX_IMAGE_SIZE)
+            .scale(Scale.FIT)
+            .allowHardware(false)
+            .memoryCachePolicy(CachePolicy.DISABLED)
+            .diskCachePolicy(CachePolicy.DISABLED)
+            .build()
+        val result = appContext.imageLoader.execute(request) as? SuccessResult
+            ?: error("Unable to decode local image with Coil.")
+        val drawable = result.drawable
+        val width = drawable.intrinsicWidth.coerceAtLeast(1)
+        val height = drawable.intrinsicHeight.coerceAtLeast(1)
+        val scale = minOf(1f, MAX_IMAGE_SIZE.toFloat() / maxOf(width, height))
+        val bitmap = drawable.toBitmap(
+            width = (width * scale).toInt().coerceAtLeast(1),
+            height = (height * scale).toInt().coerceAtLeast(1),
+            config = Bitmap.Config.ARGB_8888
+        )
+        var quality = 85
+        var bytes: ByteArray
+        do {
+            bytes = ByteArrayOutputStream().use { output ->
+                check(bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output))
+                output.toByteArray()
+            }
+            quality -= 10
+        } while (bytes.size > TARGET_IMAGE_BYTES && quality >= 35)
+        require(bytes.size <= MAX_IMAGE_BYTES) { "Compressed image exceeds the allowed size." }
+        return bytes
+    }
+
+    suspend fun forceRepairCloudImage(
+        userId: String,
+        clothingId: Long
+    ): Boolean = withContext(Dispatchers.IO) {
+
+        syncMutex.withLock {
+
+            requireUser(userId)
+
+            val item = clothingDao.getClothingById(
+                itemId = clothingId,
+                userId = userId
+            ) ?: error("Clothing item not found.")
+
+            val cloudId = item.cloudId
+                ?: error("Clothing item is not synced yet.")
+
+            val localFile = File(item.imagePath)
+
+            require(localFile.exists()) {
+                "Original image file not found."
+            }
+
+            val document = clothingCollection(userId)
+                .document(cloudId)
+
+            val snapshot = document
+                .get(Source.SERVER)
+                .await()
+
+            check(snapshot.exists()) {
+                "Cloud clothing item not found."
+            }
+
+            check(snapshot.getBoolean("deleted") != true) {
+                "Clothing item has been deleted."
+            }
+
+            val previousImage = snapshot
+                .getBlob("image")
+                ?.toBytes()
+                ?: error("Cloud image not found.")
+
+            val previousHash =
+                calculateHash(previousImage)
+
+            val localHash =
+                calculateFileHash(localFile)
+
+            // Do not use an identical downloaded cloud image.
+            val previousHashes =
+                (snapshot.get("previousImageHashes") as? List<*>)
+                    ?.filterIsInstance<String>().orEmpty() +
+                        listOfNotNull(snapshot.getString("legacyImageHash"))
+
+            if (localHash == previousHash || localHash in previousHashes) {
+
+                Log.w(
+                    TAG,
+                    "Manual repair skipped: downloaded copy ${item.name}"
+                )
+
+                return@withLock false
+            }
+
+            // Decode and apply image orientation.
+            val correctedBytes = compressDisplayedImage(localFile)
+
+            val correctedHash =
+                calculateHash(correctedBytes)
+
+            if (correctedHash == previousHash) {
+
+                Log.w(
+                    TAG,
+                    "Manual repair skipped: image unchanged ${item.name}"
+                )
+
+                return@withLock false
+            }
+
+            requireUser(userId)
+
+            val repaired = firestore.runTransaction { transaction ->
+
+                val currentSnapshot =
+                    transaction.get(document)
+
+                if (
+                    !currentSnapshot.exists() ||
+                    currentSnapshot.getBoolean("deleted") == true
+                ) {
+
+                    return@runTransaction false
+                }
+
+                val currentImage = currentSnapshot
+                    .getBlob("image")
+                    ?.toBytes()
+                    ?: return@runTransaction false
+
+                if (calculateHash(currentImage) != previousHash) {
+
+                    return@runTransaction false
+                }
+
+                transaction.update(
+                    document,
+                    mapOf<String, Any>(
+                        "image" to Blob.fromBytes(correctedBytes),
+                        "imageVersion" to maxOf(
+                            IMAGE_VERSION,
+                            currentSnapshot.getLong("imageVersion") ?: 1L
+                        ),
+                        "imageHash" to correctedHash,
+                        "legacyImageHash" to previousHash,
+                        "previousImageHashes" to (
+                                (currentSnapshot.get("previousImageHashes") as? List<*>)
+                                    ?.filterIsInstance<String>().orEmpty() +
+                                        listOfNotNull(
+                                            currentSnapshot.getString("legacyImageHash"),
+                                            previousHash
+                                        )
+                                ).distinct().filter { it != correctedHash },
+                        "imageUpdatedAt" to System.currentTimeMillis()
+                    )
+                )
+
+                true
+
+            }.await()
+
+            Log.d(
+                TAG,
+                "Manual image repair: ${item.name}, success=$repaired"
+            )
+
+            check(repaired) { "Cloud image changed during repair. Retry." }
+            repaired
+        }
+    }
+
+
+    data class ImageRepairResult(
+        val total: Int,
+        val repaired: Int,
+        val skipped: Int,
+        val failed: Int
+    )
+
+    suspend fun repairAllCloudImages(
+        userId: String,
+        onProgress: suspend (Int, Int, String) -> Unit
+    ): ImageRepairResult = withContext(Dispatchers.IO) {
+        requireUser(userId)
+        val items = clothingDao.getClothingListByUser(userId)
+        var repaired = 0
+        var skipped = 0
+        var failed = 0
+
+        for ((index, item) in items.withIndex()) {
+            requireUser(userId)
+            onProgress(index, items.size, item.name)
+            try {
+                if (forceRepairCloudImage(userId, item.id)) {
+                    repaired++
+                } else {
+                    skipped++
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                failed++
+                Log.e(TAG, "Image repair failed: ${item.name}", e)
+            }
+            onProgress(index + 1, items.size, item.name)
+        }
+        Log.d(TAG, "All image repairs completed: repaired=$repaired, skipped=$skipped, failed=$failed")
+        ImageRepairResult(items.size, repaired, skipped, failed)
+    }
+
     // ---------------------------------------------------------
     // 11. CHECK LOCAL IMAGE REFRESH
     // ---------------------------------------------------------
@@ -624,25 +855,16 @@ class CloudSyncManager(context: Context) {
     private fun shouldRefreshLocalImage(
         item: ClothingEntity,
         cloudImageVersion: Long,
-        legacyImageHash: String?
+        legacyImageHash: String?,
+        previousImageHashes: List<String>,
+        currentImageHash: String?
     ): Boolean {
-
         val localFile = File(item.imagePath)
-
-        if (!localFile.exists()) {
-
-            return true
-        }
-
-        if (
-            cloudImageVersion < IMAGE_VERSION ||
-            legacyImageHash.isNullOrBlank()
-        ) {
-
-            return false
-        }
-
-        return calculateFileHash(localFile) == legacyImageHash
+        if (!localFile.exists()) return true
+        if (cloudImageVersion < IMAGE_VERSION) return false
+        val localHash = calculateFileHash(localFile)
+        if (localHash == currentImageHash) return false
+        return localHash == legacyImageHash || localHash in previousImageHashes
     }
 
     // ---------------------------------------------------------
@@ -842,7 +1064,10 @@ class CloudSyncManager(context: Context) {
                                     if (
                                         repairCloudImage(
                                             clothing,
-                                            previousImage
+                                            previousImage,
+                                            (cloudDocument.get("previousImageHashes") as? List<*>)
+                                                ?.filterIsInstance<String>().orEmpty() +
+                                                    listOfNotNull(cloudDocument.getString("legacyImageHash"))
                                         )
                                     ) {
 
@@ -912,12 +1137,18 @@ class CloudSyncManager(context: Context) {
                     val legacyImageHash =
                         document.getString("legacyImageHash")
 
+                    val previousImageHashes =
+                        (document.get("previousImageHashes") as? List<*>)
+                            ?.filterIsInstance<String>().orEmpty()
+
                     if (existing != null) {
 
                         val needsRefresh = shouldRefreshLocalImage(
                             item = existing,
                             cloudImageVersion = cloudImageVersion,
-                            legacyImageHash = legacyImageHash
+                            legacyImageHash = legacyImageHash,
+                            previousImageHashes = previousImageHashes,
+                            currentImageHash = document.getString("imageHash")
                         )
 
                         if (!needsRefresh) {
@@ -1031,9 +1262,8 @@ class CloudSyncManager(context: Context) {
                             // Delete only a verified legacy download.
                             if (
                                 oldImage.exists() &&
-                                legacyImageHash != null &&
-                                calculateFileHash(oldImage) ==
-                                legacyImageHash
+                                calculateFileHash(oldImage) in
+                                (previousImageHashes + listOfNotNull(legacyImageHash))
                             ) {
 
                                 if (!oldImage.delete()) {

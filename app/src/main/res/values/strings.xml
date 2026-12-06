@@ -24,4 +24,105 @@
     <string name="saved_as_format">Saved as %1$s!</string>
     <string name="saved_to_category_format">Saved to %1$s!</string>
     <string name="change_photo">Change Photo</string>
+
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_subtitle">Manage your account and preferences</string>
+    <string name="my_profile_title">My Profile</string>
+    <string name="profile_icon_desc">Profile icon</string>
+    <string name="profile_username_placeholder">Username</string>
+    <string name="profile_email_placeholder">Email address</string>
+    <string name="profile_verification_placeholder">Email verification status</string>
+    <string name="stat_placeholder">—</string>
+    <string name="clothing_items_label">Clothing Items</string>
+    <string name="saved_outfits_label">Saved Outfits</string>
+    <string name="btn_change_username_password">Change Username / Password</string>
+    <string name="btn_how_to_use">How to Use / App Tutorial</string>
+    <string name="btn_about_app">About App &amp; Creators</string>
+    <string name="btn_sign_out">Sign Out</string>
+    <string name="btn_delete_account">Delete Account</string>
+
+    <!-- Settings Profile Status -->
+    <string name="profile_guest">Guest</string>
+    <string name="profile_not_signed_in">Not signed in</string>
+    <string name="profile_not_verified">Not verified</string>
+    <string name="profile_default_user">AI Closet User</string>
+    <string name="profile_no_email">No email available</string>
+    <string name="profile_email_verified">✓ Email Verified</string>
+    <string name="profile_email_not_verified">Email Not Verified</string>
+
+    <!-- Delete Account Dialog & Toasts -->
+    <string name="error_no_active_account">No active account found.</string>
+    <string name="hint_current_password">Enter your current password</string>
+    <string name="dialog_delete_account_title">Delete Account</string>
+    <string name="dialog_delete_account_message">This will permanently delete your account, wardrobe items, and saved outfits. Enter your password to confirm.</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="error_password_required_delete">Password is required to delete your account.</string>
+    <string name="toast_account_deleted">Your account has been permanently deleted.</string>
+    <string name="error_incorrect_password_delete">Incorrect password. Account was not deleted.</string>
+    <string name="error_no_internet">No internet connection. Please try again.</string>
+    <string name="error_please_try_again">Please try again.</string>
+    <string name="error_delete_account_format">Unable to delete account: %1$s</string>
+
+    <!-- About Screen -->
+    <string name="about_back_to_settings">← Back to Settings</string>
+    <string name="about_title">About AI Closet</string>
+    <string name="about_version_subtitle">Version 1.0 • Smart Wardrobe Assistant</string>
+    <string name="about_mission_title">Our Mission</string>
+    <string name="about_mission_body">AI Closet was created to take the daily guesswork out of getting dressed. By combining on-device computer vision with smart styling rules, the app automatically scans, tags, and organizes your wardrobe so you can see everything you own in one place and discover effortless outfit combinations tailored to your personal style.</string>
+    <string name="about_creators_header">Meet the Creators</string>
+
+    <string name="creator_1_photo_desc">Preston Black photo</string>
+    <string name="creator_1_name">Preston Black</string>
+    <string name="creator_1_role">Co-Creator • Android &amp; UI/UX</string>
+    <string name="creator_1_bio">Computer Science B.A. candidate (Class of 2026) focused on Android architecture and user-centered design. Led the User Interface and settings experience to make organizing a digital wardrobe intuitive and effortless.</string>
+
+    <string name="creator_2_photo_desc">Yeojin Jung photo</string>
+    <string name="creator_2_name">Yeojin Jung</string>
+    <string name="creator_2_role">Co-Creator • AI &amp; Computer Vision</string>
+    <string name="creator_2_bio">Computer Science B.S. candidate (Class of 2026) focused on artificial intelligence and computer vision. Led the development of on-device AI clothing classification using CLIP and ONNX, as well as weather- and event-based outfit recommendation algorithms.</string>
+
+    <string name="creator_3_photo_desc">Third creator photo</string>
+    <string name="creator_3_name">Partner 2 Name</string>
+    <string name="creator_3_role">Co-Creator • Backend &amp; Database</string>
+    <string name="creator_3_bio">Short bio here—architecting the FastAPI backend, cloud synchronization, and local database storage.</string>
+
+    <!-- Account Settings Screen -->
+    <string name="account_back_to_settings">← Back to Settings</string>
+    <string name="account_settings_title">Account Settings</string>
+    <string name="account_signed_in_as_placeholder">Signed in as: user@example.com</string>
+    <string name="account_signed_in_as_format">Signed in as: %1$s</string>
+    <string name="account_unknown_email">Unknown</string>
+    <string name="error_no_active_session">No active user session found.</string>
+
+    <string name="change_display_name_title">Change Display Name</string>
+    <string name="hint_display_name">Display Name</string>
+    <string name="btn_update_name">Update Name</string>
+    <string name="error_enter_display_name">Please enter a display name</string>
+    <string name="error_same_display_name">This is already your current display name</string>
+    <string name="toast_display_name_updated">Display name updated!</string>
+    <string name="error_check_network">No internet connection. Please check your network.</string>
+    <string name="error_update_display_name">Failed to update display name. Please try again.</string>
+
+    <string name="change_password_title">Change Password</string>
+    <string name="hint_account_current_password">Current Password</string>
+    <string name="hint_new_password_requirements">New Password (8+ chars, letters &amp; numbers)</string>
+    <string name="hint_confirm_new_password">Confirm New Password</string>
+    <string name="btn_update_password">Update Password</string>
+
+    <string name="error_enter_current_password">Please enter your current password</string>
+    <string name="error_enter_new_password">Please enter a new password</string>
+    <string name="error_password_too_short">Password must be at least 8 characters</string>
+    <string name="error_password_needs_letters_and_numbers">Password must contain letters and numbers</string>
+    <string name="error_new_password_same_as_current">New password must be different from current password</string>
+    <string name="error_passwords_do_not_match">Passwords do not match</string>
+    <string name="error_verify_account_email">Unable to verify account email.</string>
+    <string name="error_current_password_incorrect">Current password is incorrect</string>
+    <string name="error_authentication_failed">Authentication failed. Please try again.</string>
+    <string name="toast_password_updated">Password updated successfully!</string>
+    <string name="error_update_password">Failed to update password. Please try again.</string>
+
+
 </resources>

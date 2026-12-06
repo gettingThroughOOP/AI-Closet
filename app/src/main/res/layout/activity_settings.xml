@@ -19,7 +19,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
             android:fontFamily="sans-serif-black"
-            android:text="Settings"
+            android:text="@string/settings_title"
             android:textColor="#FFFFFF"
             android:textSize="28sp"
             android:textStyle="bold" />
@@ -29,7 +29,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:layout_marginBottom="24dp"
-            android:text="Manage your account and preferences"
+            android:text="@string/settings_subtitle"
             android:textColor="#A0A0A0"
             android:textSize="14sp" />
 
@@ -54,7 +54,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="My Profile"
+                    android:text="@string/my_profile_title"
                     android:textColor="#FFD700"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -65,7 +65,7 @@
                     android:layout_height="64dp"
                     android:layout_gravity="center_horizontal"
                     android:layout_marginTop="18dp"
-                    android:contentDescription="Profile icon"
+                    android:contentDescription="@string/profile_icon_desc"
                     android:padding="8dp"
                     android:src="@android:drawable/ic_menu_myplaces"
                     app:tint="#FFD700" />
@@ -77,7 +77,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:gravity="center"
-                    android:text="Username"
+                    android:text="@string/profile_username_placeholder"
                     android:textColor="#FFFFFF"
                     android:textSize="20sp"
                     android:textStyle="bold" />
@@ -89,7 +89,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:gravity="center"
-                    android:text="Email address"
+                    android:text="@string/profile_email_placeholder"
                     android:textColor="#B0B0B0"
                     android:textSize="14sp" />
 
@@ -100,7 +100,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:gravity="center"
-                    android:text="Email verification status"
+                    android:text="@string/profile_verification_placeholder"
                     android:textColor="#B0B0B0"
                     android:textSize="12sp" />
 
@@ -131,7 +131,7 @@
                             android:id="@+id/tvClothingCount"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="—"
+                            android:text="@string/stat_placeholder"
                             android:textColor="#FFD700"
                             android:textSize="28sp"
                             android:textStyle="bold" />
@@ -140,7 +140,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="Clothing Items"
+                            android:text="@string/clothing_items_label"
                             android:textColor="#B0B0B0"
                             android:textSize="12sp" />
 
@@ -164,7 +164,7 @@
                             android:id="@+id/tvSavedOutfitCount"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="—"
+                            android:text="@string/stat_placeholder"
                             android:textColor="#FFD700"
                             android:textSize="28sp"
                             android:textStyle="bold" />
@@ -173,7 +173,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="Saved Outfits"
+                            android:text="@string/saved_outfits_label"
                             android:textColor="#B0B0B0"
                             android:textSize="12sp" />
 
@@ -192,7 +192,7 @@
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:layout_marginBottom="12dp"
-            android:text="Change Username / Password"
+            android:text="@string/btn_change_username_password"
             android:textColor="#FFFFFF"
             app:strokeColor="#333333"
             android:gravity="start|center_vertical"
@@ -205,7 +205,7 @@
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:layout_marginBottom="12dp"
-            android:text="How to Use / App Tutorial"
+            android:text="@string/btn_how_to_use"
             android:textColor="#FFFFFF"
             app:strokeColor="#333333"
             android:gravity="start|center_vertical"
@@ -218,7 +218,7 @@
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:layout_marginBottom="12dp"
-            android:text="About App &amp; Creators"
+            android:text="@string/btn_about_app"
             android:textColor="#FFFFFF"
             app:strokeColor="#333333"
             android:gravity="start|center_vertical"
@@ -231,7 +231,7 @@
             android:layout_height="56dp"
             android:layout_marginTop="24dp"
             android:backgroundTint="#B00020"
-            android:text="Sign Out"
+            android:text="@string/btn_sign_out"
             android:textColor="#FFFFFF"
             android:textSize="16sp" />
 
@@ -242,7 +242,7 @@
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:layout_marginTop="12dp"
-            android:text="Delete Account"
+            android:text="@string/btn_delete_account"
             android:textColor="#CF6679"
             android:textSize="16sp"
             app:strokeColor="#CF6679"

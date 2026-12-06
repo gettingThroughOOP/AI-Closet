@@ -20,7 +20,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:paddingStart="0dp"
-            android:text="← Back to Settings"
+            android:text="@string/account_back_to_settings"
             android:textColor="#A0A0A0" />
 
         <!-- Page Header -->
@@ -29,7 +29,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:fontFamily="sans-serif-black"
-            android:text="Account Settings"
+            android:text="@string/account_settings_title"
             android:textColor="#FFFFFF"
             android:textSize="28sp"
             android:textStyle="bold" />
@@ -40,7 +40,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:layout_marginBottom="24dp"
-            android:text="Signed in as: user@example.com"
+            android:text="@string/account_signed_in_as_placeholder"
             android:textColor="#A0A0A0"
             android:textSize="14sp" />
 
@@ -64,7 +64,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
-                    android:text="Change Display Name"
+                    android:text="@string/change_display_name_title"
                     android:textColor="#FFFFFF"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -75,7 +75,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="16dp"
-                    android:hint="Display Name"
+                    android:hint="@string/hint_display_name"
                     android:textColorHint="#A0A0A0"
                     app:boxStrokeColor="#BB86FC"
                     app:hintTextColor="#BB86FC">
@@ -93,7 +93,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:backgroundTint="#BB86FC"
-                    android:text="Update Name"
+                    android:text="@string/btn_update_name"
                     android:textColor="#121212"
                     android:textStyle="bold"
                     app:cornerRadius="12dp" />
@@ -120,7 +120,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
-                    android:text="Change Password"
+                    android:text="@string/change_password_title"
                     android:textColor="#FFFFFF"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -131,7 +131,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
-                    android:hint="Current Password"
+                    android:hint="@string/hint_account_current_password"
                     android:textColorHint="#A0A0A0"
                     app:boxStrokeColor="#BB86FC"
                     app:endIconMode="password_toggle"
@@ -152,7 +152,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
-                    android:hint="New Password (8+ chars, letters &amp; numbers)"
+                    android:hint="@string/hint_new_password_requirements"
                     android:textColorHint="#A0A0A0"
                     app:boxStrokeColor="#BB86FC"
                     app:endIconMode="password_toggle"
@@ -173,7 +173,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="16dp"
-                    android:hint="Confirm New Password"
+                    android:hint="@string/hint_confirm_new_password"
                     android:textColorHint="#A0A0A0"
                     app:boxStrokeColor="#BB86FC"
                     app:endIconMode="password_toggle"
@@ -193,7 +193,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:backgroundTint="#BB86FC"
-                    android:text="Update Password"
+                    android:text="@string/btn_update_password"
                     android:textColor="#121212"
                     android:textStyle="bold"
                     app:cornerRadius="12dp" />

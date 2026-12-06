@@ -20,7 +20,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:paddingStart="0dp"
-            android:text="← Back to Settings"
+            android:text="@string/about_back_to_settings"
             android:textColor="#A0A0A0" />
 
         <!-- Page Title -->
@@ -29,7 +29,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:fontFamily="sans-serif-black"
-            android:text="About AI Closet"
+            android:text="@string/about_title"
             android:textColor="#FFFFFF"
             android:textSize="28sp"
             android:textStyle="bold" />
@@ -39,7 +39,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:layout_marginBottom="20dp"
-            android:text="Version 1.0 • Smart Wardrobe Assistant"
+            android:text="@string/about_version_subtitle"
             android:textColor="#A0A0A0"
             android:textSize="14sp" />
 
@@ -63,7 +63,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp"
-                    android:text="Our Mission"
+                    android:text="@string/about_mission_title"
                     android:textColor="#FFFFFF"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -72,7 +72,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:lineSpacingExtra="4dp"
-                    android:text="AI Closet was created to take the daily guesswork out of getting dressed. By combining on-device computer vision with smart styling rules, the app automatically scans, tags, and organizes your wardrobe so you can see everything you own in one place and discover effortless outfit combinations tailored to your personal style."
+                    android:text="@string/about_mission_body"
                     android:textColor="#CCCCCC"
                     android:textSize="14sp" />
             </LinearLayout>
@@ -84,7 +84,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
             android:fontFamily="sans-serif-black"
-            android:text="Meet the Creators"
+            android:text="@string/about_creators_header"
             android:textColor="#FFFFFF"
             android:textSize="22sp"
             android:textStyle="bold" />
@@ -109,6 +109,7 @@
                 <com.google.android.material.imageview.ShapeableImageView
                     android:layout_width="72dp"
                     android:layout_height="72dp"
+                    android:contentDescription="@string/creator_1_photo_desc"
                     android:scaleType="centerCrop"
                     android:src="@drawable/creator_1"
                     app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full" />
@@ -123,7 +124,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Preston Black"
+                        android:text="@string/creator_1_name"
                         android:textColor="#FFFFFF"
                         android:textSize="17sp"
                         android:textStyle="bold" />
@@ -132,7 +133,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Co-Creator • Android &amp; UI/UX"
+                        android:text="@string/creator_1_role"
                         android:textColor="#BB86FC"
                         android:textSize="12sp" />
 
@@ -141,8 +142,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:lineSpacingExtra="2dp"
-                        android:text="Computer Science B.A. candidate (Class of 2026) focused on Android
-                        architecture and user-centered design. Led the User Interface and settings experience to make organizing a digital wardrobe intuitive and effortless."
+                        android:text="@string/creator_1_bio"
                         android:textColor="#B0B0B0"
                         android:textSize="13sp" />
                 </LinearLayout>
@@ -169,6 +169,7 @@
                 <com.google.android.material.imageview.ShapeableImageView
                     android:layout_width="72dp"
                     android:layout_height="72dp"
+                    android:contentDescription="@string/creator_2_photo_desc"
                     android:scaleType="centerCrop"
                     android:src="@drawable/creator_2"
                     app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full" />
@@ -183,7 +184,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Yeojin Jung"
+                        android:text="@string/creator_2_name"
                         android:textColor="#FFFFFF"
                         android:textSize="17sp"
                         android:textStyle="bold" />
@@ -192,7 +193,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Co-Creator • AI &amp; Computer Vision"
+                        android:text="@string/creator_2_role"
                         android:textColor="#BB86FC"
                         android:textSize="12sp" />
 
@@ -201,7 +202,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:lineSpacingExtra="2dp"
-                        android:text="Computer Science B.S. candidate (Class of 2026) focused on artificial intelligence and computer vision. Led the development of on-device AI clothing classification using CLIP and ONNX, as well as weather- and event-based outfit recommendation algorithms."
+                        android:text="@string/creator_2_bio"
                         android:textColor="#B0B0B0"
                         android:textSize="13sp" />
                 </LinearLayout>
@@ -228,6 +229,7 @@
                 <com.google.android.material.imageview.ShapeableImageView
                     android:layout_width="72dp"
                     android:layout_height="72dp"
+                    android:contentDescription="@string/creator_3_photo_desc"
                     android:scaleType="centerCrop"
                     android:src="@drawable/creator_3"
                     app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full" />
@@ -242,7 +244,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Partner 2 Name"
+                        android:text="@string/creator_3_name"
                         android:textColor="#FFFFFF"
                         android:textSize="17sp"
                         android:textStyle="bold" />
@@ -251,7 +253,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Co-Creator • Backend &amp; Database"
+                        android:text="@string/creator_3_role"
                         android:textColor="#BB86FC"
                         android:textSize="12sp" />
 
@@ -260,7 +262,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:lineSpacingExtra="2dp"
-                        android:text="Short bio here—architecting the FastAPI backend, cloud synchronization, and local database storage."
+                        android:text="@string/creator_3_bio"
                         android:textColor="#B0B0B0"
                         android:textSize="13sp" />
                 </LinearLayout>

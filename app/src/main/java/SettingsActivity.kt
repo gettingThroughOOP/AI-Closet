@@ -165,16 +165,16 @@ class SettingsActivity : AppCompatActivity() {
 
         if (currentUser == null) {
 
-            tvProfileUsername.text = "Guest"
-            tvProfileEmail.text = "Not signed in"
-            tvVerificationStatus.text = "Not verified"
+            tvProfileUsername.text = getString(R.string.profile_guest)
+            tvProfileEmail.text = getString(R.string.profile_not_signed_in)
+            tvVerificationStatus.text = getString(R.string.profile_not_verified)
 
             tvVerificationStatus.setTextColor(
                 Color.parseColor("#FFB74D")
             )
 
-            tvClothingCount.text = "—"
-            tvSavedOutfitCount.text = "—"
+            tvClothingCount.text = getString(R.string.stat_placeholder)
+            tvSavedOutfitCount.text = getString(R.string.stat_placeholder)
 
             return
         }
@@ -186,16 +186,16 @@ class SettingsActivity : AppCompatActivity() {
             currentUser.displayName
                 ?.trim()
                 ?.takeIf { it.isNotEmpty() }
-                ?: "AI Closet User"
+                ?: getString(R.string.profile_default_user)
 
         // Email
         tvProfileEmail.text =
-            currentUser.email ?: "No email available"
+            currentUser.email ?: getString(R.string.profile_no_email)
 
         // Email verification status
         if (currentUser.isEmailVerified) {
 
-            tvVerificationStatus.text = "✓ Email Verified"
+            tvVerificationStatus.text = getString(R.string.profile_email_verified)
 
             tvVerificationStatus.setTextColor(
                 Color.parseColor("#81C784")
@@ -203,7 +203,7 @@ class SettingsActivity : AppCompatActivity() {
 
         } else {
 
-            tvVerificationStatus.text = "Email Not Verified"
+            tvVerificationStatus.text = getString(R.string.profile_email_not_verified)
 
             tvVerificationStatus.setTextColor(
                 Color.parseColor("#FFB74D")
@@ -220,8 +220,8 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun loadWardrobeStatistics(userId: String) {
 
-        tvClothingCount.text = "—"
-        tvSavedOutfitCount.text = "—"
+        tvClothingCount.text = getString(R.string.stat_placeholder)
+        tvSavedOutfitCount.text = getString(R.string.stat_placeholder)
 
         profileJob = lifecycleScope.launch {
 
@@ -270,8 +270,8 @@ class SettingsActivity : AppCompatActivity() {
                     e
                 )
 
-                tvClothingCount.text = "—"
-                tvSavedOutfitCount.text = "—"
+                tvClothingCount.text = getString(R.string.stat_placeholder)
+                tvSavedOutfitCount.text = getString(R.string.stat_placeholder)
             }
         }
     }
@@ -289,7 +289,7 @@ class SettingsActivity : AppCompatActivity() {
 
             Toast.makeText(
                 this,
-                "No active account found.",
+                getString(R.string.error_no_active_account),
                 Toast.LENGTH_SHORT
             ).show()
 
@@ -302,7 +302,7 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         val etPassword = EditText(this).apply {
-            hint = "Enter your current password"
+            hint = getString(R.string.hint_current_password)
             inputType =
                 InputType.TYPE_CLASS_TEXT or
                         InputType.TYPE_TEXT_VARIATION_PASSWORD
@@ -311,25 +311,22 @@ class SettingsActivity : AppCompatActivity() {
         container.addView(etPassword)
 
         AlertDialog.Builder(this)
-            .setTitle("Delete Account")
-            .setMessage(
-                "This will permanently delete your account, wardrobe items, " +
-                        "and saved outfits. Enter your password to confirm."
-            )
+            .setTitle(getString(R.string.dialog_delete_account_title))
+            .setMessage(getString(R.string.dialog_delete_account_message))
             .setView(container)
-            .setPositiveButton("Delete") { _, _ ->
+            .setPositiveButton(getString(R.string.action_delete)) { _, _ ->
                 val password = etPassword.text?.toString().orEmpty()
                 if (password.isBlank()) {
                     Toast.makeText(
                         this,
-                        "Password is required to delete your account.",
+                        getString(R.string.error_password_required_delete),
                         Toast.LENGTH_SHORT
                     ).show()
                 } else {
                     performAccountDeletion(password)
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.action_cancel), null)
             .show()
     }
 
@@ -369,7 +366,7 @@ class SettingsActivity : AppCompatActivity() {
 
                 Toast.makeText(
                     this@SettingsActivity,
-                    "Your account has been permanently deleted.",
+                    getString(R.string.toast_account_deleted),
                     Toast.LENGTH_LONG
                 ).show()
 
@@ -389,7 +386,7 @@ class SettingsActivity : AppCompatActivity() {
                 btnDeleteAccount.isEnabled = true
                 Toast.makeText(
                     this@SettingsActivity,
-                    "Incorrect password. Account was not deleted.",
+                    getString(R.string.error_incorrect_password_delete),
                     Toast.LENGTH_LONG
                 ).show()
 
@@ -398,7 +395,7 @@ class SettingsActivity : AppCompatActivity() {
                 btnDeleteAccount.isEnabled = true
                 Toast.makeText(
                     this@SettingsActivity,
-                    "No internet connection. Please try again.",
+                    getString(R.string.error_no_internet),
                     Toast.LENGTH_LONG
                 ).show()
 
@@ -406,9 +403,10 @@ class SettingsActivity : AppCompatActivity() {
 
                 btnDeleteAccount.isEnabled = true
                 Log.e("DELETE_ACCOUNT", "Failed to delete account", e)
+                val detail = e.localizedMessage ?: getString(R.string.error_please_try_again)
                 Toast.makeText(
                     this@SettingsActivity,
-                    "Unable to delete account: ${e.localizedMessage ?: "Please try again."}",
+                    getString(R.string.error_delete_account_format, detail),
                     Toast.LENGTH_LONG
                 ).show()
             }

@@ -26,7 +26,11 @@ class AccountSettingsActivity : AppCompatActivity() {
 
         // If somehow no user is signed in, close the screen safely
         if (currentUser == null) {
-            Toast.makeText(this, "No active user session found.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                this,
+                getString(R.string.error_no_active_session),
+                Toast.LENGTH_SHORT
+            ).show()
             finish()
             return
         }
@@ -47,7 +51,8 @@ class AccountSettingsActivity : AppCompatActivity() {
         val btnSavePassword = findViewById<MaterialButton>(R.id.btnSavePassword)
 
         // Populate current account info
-        tvCurrentEmail.text = "Signed in as: ${currentUser.email ?: "Unknown"}"
+        val emailText = currentUser.email ?: getString(R.string.account_unknown_email)
+        tvCurrentEmail.text = getString(R.string.account_signed_in_as_format, emailText)
         etNewUsername.setText(currentUser.displayName.orEmpty())
 
         btnBackAccount.setOnClickListener {
@@ -60,13 +65,13 @@ class AccountSettingsActivity : AppCompatActivity() {
             val newName = etNewUsername.text?.toString()?.trim().orEmpty()
 
             if (newName.isEmpty()) {
-                tilNewUsername.error = "Please enter a display name"
+                tilNewUsername.error = getString(R.string.error_enter_display_name)
                 etNewUsername.requestFocus()
                 return@setOnClickListener
             }
 
             if (newName == currentUser.displayName) {
-                tilNewUsername.error = "This is already your current display name"
+                tilNewUsername.error = getString(R.string.error_same_display_name)
                 etNewUsername.requestFocus()
                 return@setOnClickListener
             }
@@ -84,14 +89,14 @@ class AccountSettingsActivity : AppCompatActivity() {
                     if (task.isSuccessful) {
                         Toast.makeText(
                             this,
-                            "Display name updated!",
+                            getString(R.string.toast_display_name_updated),
                             Toast.LENGTH_SHORT
                         ).show()
                     } else {
                         val errorMsg = if (task.exception is FirebaseNetworkException) {
-                            "No internet connection. Please check your network."
+                            getString(R.string.error_check_network)
                         } else {
-                            "Failed to update display name. Please try again."
+                            getString(R.string.error_update_display_name)
                         }
                         Toast.makeText(this, errorMsg, Toast.LENGTH_LONG).show()
                     }
@@ -110,32 +115,32 @@ class AccountSettingsActivity : AppCompatActivity() {
 
             when {
                 currentPassword.isEmpty() -> {
-                    tilCurrentPassword.error = "Please enter your current password"
+                    tilCurrentPassword.error = getString(R.string.error_enter_current_password)
                     etCurrentPassword.requestFocus()
                 }
 
                 newPassword.isEmpty() -> {
-                    tilNewPassword.error = "Please enter a new password"
+                    tilNewPassword.error = getString(R.string.error_enter_new_password)
                     etNewPassword.requestFocus()
                 }
 
                 newPassword.length < 8 -> {
-                    tilNewPassword.error = "Password must be at least 8 characters"
+                    tilNewPassword.error = getString(R.string.error_password_too_short)
                     etNewPassword.requestFocus()
                 }
 
                 !newPassword.any { it.isLetter() } || !newPassword.any { it.isDigit() } -> {
-                    tilNewPassword.error = "Password must contain letters and numbers"
+                    tilNewPassword.error = getString(R.string.error_password_needs_letters_and_numbers)
                     etNewPassword.requestFocus()
                 }
 
                 newPassword == currentPassword -> {
-                    tilNewPassword.error = "New password must be different from current password"
+                    tilNewPassword.error = getString(R.string.error_new_password_same_as_current)
                     etNewPassword.requestFocus()
                 }
 
                 confirmPassword != newPassword -> {
-                    tilConfirmPassword.error = "Passwords do not match"
+                    tilConfirmPassword.error = getString(R.string.error_passwords_do_not_match)
                     etConfirmPassword.requestFocus()
                 }
 
@@ -144,7 +149,7 @@ class AccountSettingsActivity : AppCompatActivity() {
                     if (email.isNullOrEmpty()) {
                         Toast.makeText(
                             this,
-                            "Unable to verify account email.",
+                            getString(R.string.error_verify_account_email),
                             Toast.LENGTH_LONG
                         ).show()
                         return@setOnClickListener
@@ -161,20 +166,21 @@ class AccountSettingsActivity : AppCompatActivity() {
 
                                 when (reauthTask.exception) {
                                     is FirebaseAuthInvalidCredentialsException -> {
-                                        tilCurrentPassword.error = "Current password is incorrect"
+                                        tilCurrentPassword.error =
+                                            getString(R.string.error_current_password_incorrect)
                                         etCurrentPassword.requestFocus()
                                     }
                                     is FirebaseNetworkException -> {
                                         Toast.makeText(
                                             this,
-                                            "No internet connection. Please check your network.",
+                                            getString(R.string.error_check_network),
                                             Toast.LENGTH_LONG
                                         ).show()
                                     }
                                     else -> {
                                         Toast.makeText(
                                             this,
-                                            "Authentication failed. Please try again.",
+                                            getString(R.string.error_authentication_failed),
                                             Toast.LENGTH_LONG
                                         ).show()
                                     }
@@ -194,13 +200,13 @@ class AccountSettingsActivity : AppCompatActivity() {
 
                                         Toast.makeText(
                                             this,
-                                            "Password updated successfully!",
+                                            getString(R.string.toast_password_updated),
                                             Toast.LENGTH_LONG
                                         ).show()
                                     } else {
                                         Toast.makeText(
                                             this,
-                                            "Failed to update password. Please try again.",
+                                            getString(R.string.error_update_password),
                                             Toast.LENGTH_LONG
                                         ).show()
                                     }

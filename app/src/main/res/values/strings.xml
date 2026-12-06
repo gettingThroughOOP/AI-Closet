@@ -1,16 +1,6 @@
 <resources>
     <string name="app_name">AI Closet App</string>
 
-    <string name="add_item_details">Add Item Details</string>
-    <string name="photo_preview_desc">Photo Preview</string>
-    <string name="item_name_label">Item Name</string>
-    <string name="item_name_hint">e.g., Blue Denim Jacket</string>
-    <string name="category_label">Category</string>
-    <string name="sub_category_label">Sub-Category</string>
-    <string name="save_to_wardrobe">Save to Wardrobe</string>
-    <string name="retake_photo">Retake Photo</string>
-    <string name="error_enter_item_name">Please enter an item name</string>
-
     <string name="category_shirts">Shirts</string>
     <string name="category_bottoms">Bottoms</string>
     <string name="category_footwear">Footwear</string>
@@ -24,7 +14,6 @@
     <string name="saved_as_format">Saved as %1$s!</string>
     <string name="saved_to_category_format">Saved to %1$s!</string>
     <string name="change_photo">Change Photo</string>
-
 
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>
@@ -124,5 +113,121 @@
     <string name="toast_password_updated">Password updated successfully!</string>
     <string name="error_update_password">Failed to update password. Please try again.</string>
 
+    <!-- Add Clothing Screen -->
+    <string name="save_to_wardrobe">Save to Wardrobe</string>
+    <string name="add_item_details">Add Item Details</string>
+    <string name="photo_preview_desc">Clothing photo preview</string>
+    <string name="item_name_label">Item Name</string>
+    <string name="item_name_hint">e.g., Blue Denim Jacket</string>
+    <string name="category_label">Category</string>
+    <string name="sub_category_label">Sub-Category</string>
+    <string name="error_enter_item_name">Please enter an item name</string>
 
+    <!-- Add Clothing Categories & Subcategories -->
+    <string name="cat_tops">Tops</string>
+    <string name="cat_bottoms">Bottoms</string>
+    <string name="cat_footwear">Footwear</string>
+    <string name="cat_outerwear">Outerwear</string>
+    <string name="cat_dresses">Dresses</string>
+
+    <string name="subcat_t_shirt">T-Shirt</string>
+    <string name="subcat_shirt">Shirt</string>
+    <string name="subcat_blouse">Blouse</string>
+    <string name="subcat_polo_shirt">Polo Shirt</string>
+    <string name="subcat_sweater">Sweater</string>
+    <string name="subcat_sweatshirt">Sweatshirt</string>
+    <string name="subcat_hoodie">Hoodie</string>
+    <string name="subcat_tank_top">Tank Top</string>
+
+    <string name="subcat_jeans">Jeans</string>
+    <string name="subcat_pants">Pants</string>
+    <string name="subcat_shorts">Shorts</string>
+    <string name="subcat_skirt">Skirt</string>
+    <string name="subcat_leggings">Leggings</string>
+    <string name="subcat_sweatpants">Sweatpants</string>
+
+    <string name="subcat_sneakers">Sneakers</string>
+    <string name="subcat_boots">Boots</string>
+    <string name="subcat_dress_shoes">Dress Shoes</string>
+    <string name="subcat_loafers">Loafers</string>
+    <string name="subcat_high_heels">High Heels</string>
+    <string name="subcat_sandals">Sandals</string>
+    <string name="subcat_flats">Flats</string>
+    <string name="subcat_slippers">Slippers</string>
+
+    <string name="subcat_jacket">Jacket</string>
+    <string name="subcat_coat">Coat</string>
+    <string name="subcat_blazer">Blazer</string>
+    <string name="subcat_cardigan">Cardigan</string>
+    <string name="subcat_puffer_jacket">Puffer Jacket</string>
+    <string name="subcat_windbreaker">Windbreaker</string>
+    <string name="subcat_zip_up_hoodie">Zip-Up Hoodie</string>
+    <string name="subcat_vest">Vest</string>
+
+    <string name="subcat_dress">Dress</string>
+    <string name="subcat_formal_dress">Formal Dress</string>
+    <string name="subcat_casual_dress">Casual Dress</string>
+
+    <!-- Add Clothing AI & Status Messages -->
+    <string name="toast_no_image_selected">No image selected</string>
+    <string name="toast_analyzing_clothing">Analyzing clothing on device...</string>
+    <string name="ai_analysis_unavailable">AI analysis unavailable.</string>
+    <string name="toast_ai_analysis_failed_format">AI analysis failed: %1$s</string>
+    <string name="ai_value_unknown">Unknown</string>
+    <string name="ai_value_na">N/A</string>
+    <string name="ai_value_none">None</string>
+    <string name="sleeve_short">Short Sleeve</string>
+    <string name="sleeve_long">Long Sleeve</string>
+    <string name="sleeve_sleeveless">Sleeveless</string>
+    <string name="ai_analysis_summary">Color: %1$s\nSecondary Color: %2$s\nStyle: %3$s\nPattern: %4$s\nSleeve Length: %5$s\nMaterial: %6$s\nFormality: %7$s\nEstimated Season: %8$s</string>
+    <string name="toast_ai_detected_format">AI detected: %1$s / %2$s</string>
+    <string name="toast_ai_select_category_format">AI detected %1$s. Please select the correct category.</string>
+
+    <!-- Add Clothing Save & Sync Messages -->
+    <string name="toast_login_before_saving">Please log in before saving clothing.</string>
+    <string name="toast_clothing_saved_and_synced">Clothing saved and synced successfully!</string>
+    <string name="toast_clothing_saved_sync_pending">Clothing saved locally. Cloud sync pending.</string>
+    <string name="toast_clothing_saved_locally">Clothing saved locally.</string>
+    <string name="toast_failed_save_clothing_format">Failed to save clothing: %1$s</string>
+
+    <string name="ai_analysis_results_title">AI Analysis Results</string>
+    <string name="analyzing_clothing_placeholder">Analyzing clothing...</string>
+
+    <!-- Forgot Password Screen -->
+    <string name="reset_password_title">Reset Password</string>
+    <string name="reset_password_instructions">Enter your email address and we\'ll send you instructions to reset your password.</string>
+    <string name="hint_email_address">Email Address</string>
+    <string name="btn_send_reset_link">Send Reset Link</string>
+    <string name="action_back_to_login">Back to Login</string>
+
+    <!-- Forgot Password Validation & Toasts -->
+    <string name="error_enter_email">Please enter your email</string>
+    <string name="error_invalid_email">Please enter a valid email address</string>
+    <string name="toast_password_reset_sent">If the account is eligible, a password reset email will be sent.</string>
+    <string name="error_password_reset_failed">Failed to request password reset. Please try again.</string>
+
+    <!-- Login Screen -->
+    <string name="app_logo_desc">AI Closet Logo</string>
+    <string name="login_welcome_title">Welcome Back</string>
+    <string name="login_subtitle">Sign in to access your wardrobe</string>
+    <string name="hint_login_email">Email</string>
+    <string name="hint_login_password">Password</string>
+    <string name="action_forgot_password">Forgot Password?</string>
+    <string name="btn_sign_in">Sign In</string>
+
+    <!-- Login Validation, Auth & Verification Dialog -->
+    <string name="error_enter_email_address">Please enter your email address</string>
+    <string name="error_enter_password">Please enter your password</string>
+    <string name="error_invalid_credentials">Incorrect email or password. Please try again.</string>
+    <string name="error_login_failed">Login failed. Please try again later.</string>
+    <string name="error_retrieve_account">Unable to retrieve your account. Please try again.</string>
+    <string name="error_verify_account_status">Unable to verify your account status. Please try again.</string>
+    <string name="toast_login_successful">Login successful!</string>
+
+    <string name="dialog_email_verification_title">Email Verification Required</string>
+    <string name="dialog_email_verification_message">Your email address has not been verified yet.\n\nPlease check your inbox and click the verification link before logging in.</string>
+    <string name="action_resend_email">Resend Email</string>
+    <string name="action_ok">OK</string>
+    <string name="toast_verification_email_sent">Verification email sent! Please check your inbox.</string>
+    <string name="error_send_verification_email">Unable to send verification email. Please try again later.</string>
 </resources>

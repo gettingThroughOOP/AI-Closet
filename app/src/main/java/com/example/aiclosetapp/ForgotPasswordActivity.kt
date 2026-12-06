@@ -31,13 +31,13 @@ class ForgotPasswordActivity : AppCompatActivity() {
 
             // Validate email
             if (email.isEmpty()) {
-                etEmail.error = "Please enter your email"
+                etEmail.error = getString(R.string.error_enter_email)
                 etEmail.requestFocus()
                 return@setOnClickListener
             }
 
             if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                etEmail.error = "Please enter a valid email address"
+                etEmail.error = getString(R.string.error_invalid_email)
                 etEmail.requestFocus()
                 return@setOnClickListener
             }
@@ -55,11 +55,11 @@ class ForgotPasswordActivity : AppCompatActivity() {
 
                         Toast.makeText(
                             this,
-                            "If the account is eligible, a password reset email will be sent.",
+                            getString(R.string.toast_password_reset_sent),
                             Toast.LENGTH_LONG
                         ).show()
 
-                        // Return to Login screen
+                        // Return to Log in screen
                         finish()
 
                     } else {
@@ -72,7 +72,7 @@ class ForgotPasswordActivity : AppCompatActivity() {
 
                         Toast.makeText(
                             this,
-                            "Failed to request password reset. Please try again.",
+                            getString(R.string.error_password_reset_failed),
                             Toast.LENGTH_LONG
                         ).show()
                     }

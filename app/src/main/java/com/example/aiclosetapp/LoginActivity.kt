@@ -44,17 +44,17 @@ class LoginActivity : AppCompatActivity() {
 
             when {
                 email.isEmpty() -> {
-                    tilEmail.error = "Please enter your email address"
+                    tilEmail.error = getString(R.string.error_enter_email_address)
                     etEmail.requestFocus()
                 }
 
                 !Patterns.EMAIL_ADDRESS.matcher(email).matches() -> {
-                    tilEmail.error = "Please enter a valid email address"
+                    tilEmail.error = getString(R.string.error_invalid_email)
                     etEmail.requestFocus()
                 }
 
                 password.isEmpty() -> {
-                    tilPassword.error = "Please enter your password"
+                    tilPassword.error = getString(R.string.error_enter_password)
                     etPassword.requestFocus()
                 }
 
@@ -91,15 +91,15 @@ class LoginActivity : AppCompatActivity() {
 
                         is FirebaseAuthInvalidCredentialsException,
                         is FirebaseAuthInvalidUserException -> {
-                            "Incorrect email or password. Please try again."
+                            getString(R.string.error_invalid_credentials)
                         }
 
                         is FirebaseNetworkException -> {
-                            "No internet connection. Please check your network."
+                            getString(R.string.error_check_network)
                         }
 
                         else -> {
-                            "Login failed. Please try again later."
+                            getString(R.string.error_login_failed)
                         }
                     }
 
@@ -119,7 +119,7 @@ class LoginActivity : AppCompatActivity() {
 
                     Toast.makeText(
                         this,
-                        "Unable to retrieve your account. Please try again.",
+                        getString(R.string.error_retrieve_account),
                         Toast.LENGTH_LONG
                     ).show()
 
@@ -138,7 +138,7 @@ class LoginActivity : AppCompatActivity() {
 
                             Toast.makeText(
                                 this,
-                                "Unable to verify your account status. Please try again.",
+                                getString(R.string.error_verify_account_status),
                                 Toast.LENGTH_LONG
                             ).show()
 
@@ -149,7 +149,7 @@ class LoginActivity : AppCompatActivity() {
 
                             Toast.makeText(
                                 this,
-                                "Login successful!",
+                                getString(R.string.toast_login_successful),
                                 Toast.LENGTH_SHORT
                             ).show()
 
@@ -176,13 +176,9 @@ class LoginActivity : AppCompatActivity() {
         user: com.google.firebase.auth.FirebaseUser
     ) {
         AlertDialog.Builder(this)
-            .setTitle("Email Verification Required")
-            .setMessage(
-                "Your email address has not been verified yet.\n\n" +
-                        "Please check your inbox and click the verification link " +
-                        "before logging in."
-            )
-            .setPositiveButton("Resend Email") { _, _ ->
+            .setTitle(getString(R.string.dialog_email_verification_title))
+            .setMessage(getString(R.string.dialog_email_verification_message))
+            .setPositiveButton(getString(R.string.action_resend_email)) { _, _ ->
 
                 user.sendEmailVerification()
                     .addOnCompleteListener { task ->
@@ -192,19 +188,19 @@ class LoginActivity : AppCompatActivity() {
                         if (task.isSuccessful) {
                             Toast.makeText(
                                 this,
-                                "Verification email sent! Please check your inbox.",
+                                getString(R.string.toast_verification_email_sent),
                                 Toast.LENGTH_LONG
                             ).show()
                         } else {
                             Toast.makeText(
                                 this,
-                                "Unable to send verification email. Please try again later.",
+                                getString(R.string.error_send_verification_email),
                                 Toast.LENGTH_LONG
                             ).show()
                         }
                     }
             }
-            .setNegativeButton("OK") { _, _ ->
+            .setNegativeButton(getString(R.string.action_ok)) { _, _ ->
                 auth.signOut()
             }
             .setOnCancelListener {

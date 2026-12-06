@@ -483,7 +483,7 @@ class MainClosetActivity : AppCompatActivity() {
                 )
 
                 // STEP 1: Synchronize clothing first
-                withTimeout(180000L) {
+                withTimeout(600000L) {
 
                     cloudSyncManager.syncClothing(userId)
                 }
@@ -503,7 +503,7 @@ class MainClosetActivity : AppCompatActivity() {
                 }
 
                 // STEP 2: Synchronize saved outfits
-                withTimeout(120000L) {
+                withTimeout(300000L) {
 
                     outfitCloudSyncManager.syncOutfits(userId)
                 }

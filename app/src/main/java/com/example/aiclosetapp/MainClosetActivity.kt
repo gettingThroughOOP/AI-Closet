@@ -7,11 +7,11 @@ import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
-import android.view.View
 import android.view.MenuItem
-import android.widget.ProgressBar
-import android.widget.LinearLayout
+import android.view.View
 import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 
@@ -28,21 +28,21 @@ import androidx.recyclerview.widget.RecyclerView
 
 import com.example.aiclosetapp.database.ClothingDatabase
 import com.example.aiclosetapp.database.ClothingEntity
-import com.example.aiclosetapp.database.SavedOutfitEntity
 import com.example.aiclosetapp.database.CloudSyncManager
 import com.example.aiclosetapp.database.OutfitCloudSyncManager
+import com.example.aiclosetapp.database.SavedOutfitEntity
 
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import com.google.firebase.auth.FirebaseAuth
 
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
 import java.io.File
@@ -156,7 +156,7 @@ class MainClosetActivity : AppCompatActivity() {
 
                 Toast.makeText(
                     this,
-                    "Camera cancelled",
+                    getString(R.string.toast_camera_cancelled),
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -212,7 +212,7 @@ class MainClosetActivity : AppCompatActivity() {
 
                 Toast.makeText(
                     this,
-                    "Camera permission required to add clothing photos",
+                    getString(R.string.toast_camera_permission_required),
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -282,16 +282,13 @@ class MainClosetActivity : AppCompatActivity() {
             onDeleteClick = { item ->
 
                 AlertDialog.Builder(this)
-                    .setTitle("Delete Clothing")
-                    .setMessage(
-                        "Are you sure you want to delete this item? " +
-                                "It will also be removed from your other devices."
-                    )
-                    .setPositiveButton("Yes") { _, _ ->
+                    .setTitle(getString(R.string.dialog_delete_clothing_title))
+                    .setMessage(getString(R.string.dialog_delete_clothing_message))
+                    .setPositiveButton(getString(R.string.action_yes)) { _, _ ->
 
                         performDelete(item.id.toLongOrNull())
                     }
-                    .setNegativeButton("No", null)
+                    .setNegativeButton(getString(R.string.action_no), null)
                     .show()
             }
         )
@@ -309,16 +306,13 @@ class MainClosetActivity : AppCompatActivity() {
             onDeleteClick = { outfit ->
 
                 AlertDialog.Builder(this)
-                    .setTitle("Delete Saved Outfit")
-                    .setMessage(
-                        "Are you sure you want to delete this saved outfit? " +
-                                "It will also be removed from your other devices."
-                    )
-                    .setPositiveButton("Yes") { _, _ ->
+                    .setTitle(getString(R.string.dialog_delete_outfit_title))
+                    .setMessage(getString(R.string.dialog_delete_outfit_message))
+                    .setPositiveButton(getString(R.string.action_yes)) { _, _ ->
 
                         deleteSavedOutfit(outfit.id)
                     }
-                    .setNegativeButton("No", null)
+                    .setNegativeButton(getString(R.string.action_no), null)
                     .show()
             }
         )
@@ -359,7 +353,7 @@ class MainClosetActivity : AppCompatActivity() {
                         filterCategory("Dresses")
 
                     R.id.chipMatchedOutfits ->
-                        filterCategory("Matched Outfits")
+                        filterCategory(getString(R.string.category_matched_outfits))
                 }
             }
 
@@ -396,7 +390,7 @@ class MainClosetActivity : AppCompatActivity() {
             )
 
         val repairMenuId = View.generateViewId()
-        toolbar.menu.add(0, repairMenuId, 100, "Repair All Cloud Images")
+        toolbar.menu.add(0, repairMenuId, 100, getString(R.string.menu_repair_all_cloud_images))
             .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
 
         toolbar.setOnMenuItemClickListener { menuItem ->
@@ -548,7 +542,7 @@ class MainClosetActivity : AppCompatActivity() {
 
                     Toast.makeText(
                         this@MainClosetActivity,
-                        "Sync incomplete. Please reopen your wardrobe to retry.",
+                        getString(R.string.toast_sync_incomplete),
                         Toast.LENGTH_LONG
                     ).show()
                 }
@@ -572,7 +566,7 @@ class MainClosetActivity : AppCompatActivity() {
 
                     Toast.makeText(
                         this@MainClosetActivity,
-                        "Cloud sync unavailable. Local wardrobe is still available.",
+                        getString(R.string.toast_cloud_sync_unavailable),
                         Toast.LENGTH_LONG
                     ).show()
                 }
@@ -611,11 +605,11 @@ class MainClosetActivity : AppCompatActivity() {
                 "$rawName's"
             }
 
-            "$possessive Wardrobe"
+            getString(R.string.wardrobe_possessive_title_format, possessive)
 
         } else {
 
-            "My Wardrobe"
+            getString(R.string.closet_toolbar_title)
         }
     }
 
@@ -627,13 +621,13 @@ class MainClosetActivity : AppCompatActivity() {
 
         val options = arrayOf(
 
-            "Take a Photo",
+            getString(R.string.option_take_photo),
 
-            "Choose from Gallery"
+            getString(R.string.option_choose_from_gallery)
         )
 
         AlertDialog.Builder(this)
-            .setTitle("Add Clothing")
+            .setTitle(getString(R.string.dialog_add_clothing_title))
             .setItems(options) { _, which ->
 
                 when (which) {
@@ -648,7 +642,7 @@ class MainClosetActivity : AppCompatActivity() {
                     )
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.action_cancel), null)
             .show()
     }
 
@@ -718,7 +712,7 @@ class MainClosetActivity : AppCompatActivity() {
 
             Toast.makeText(
                 this,
-                "Camera Error: ${e.message}",
+                getString(R.string.toast_camera_error_format, e.message ?: ""),
                 Toast.LENGTH_LONG
             ).show()
         }
@@ -732,7 +726,7 @@ class MainClosetActivity : AppCompatActivity() {
 
         currentCategory = category
 
-        if (category == "Matched Outfits") {
+        if (category == getString(R.string.category_matched_outfits)) {
 
             showSavedOutfits()
 
@@ -916,7 +910,7 @@ class MainClosetActivity : AppCompatActivity() {
 
                     savedOutfits = outfits
 
-                    if (currentCategory == "Matched Outfits") {
+                    if (currentCategory == getString(R.string.category_matched_outfits)) {
 
                         showSavedOutfits()
                     }
@@ -970,7 +964,7 @@ class MainClosetActivity : AppCompatActivity() {
 
                     Toast.makeText(
                         this@MainClosetActivity,
-                        "Outfit deleted and synced successfully",
+                        getString(R.string.toast_outfit_deleted),
                         Toast.LENGTH_SHORT
                     ).show()
 
@@ -978,7 +972,7 @@ class MainClosetActivity : AppCompatActivity() {
 
                     Toast.makeText(
                         this@MainClosetActivity,
-                        "Saved outfit not found",
+                        getString(R.string.toast_saved_outfit_not_found),
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -993,7 +987,7 @@ class MainClosetActivity : AppCompatActivity() {
 
                 Toast.makeText(
                     this@MainClosetActivity,
-                    "Deletion not confirmed. Please reconnect and sync.",
+                    getString(R.string.toast_delete_not_confirmed),
                     Toast.LENGTH_LONG
                 ).show()
 
@@ -1011,7 +1005,7 @@ class MainClosetActivity : AppCompatActivity() {
 
                 Toast.makeText(
                     this@MainClosetActivity,
-                    "Unable to confirm deletion. Please check your connection.",
+                    getString(R.string.toast_unable_confirm_deletion),
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -1028,7 +1022,7 @@ class MainClosetActivity : AppCompatActivity() {
 
             Toast.makeText(
                 this,
-                "Invalid clothing item",
+                getString(R.string.toast_invalid_clothing_item),
                 Toast.LENGTH_SHORT
             ).show()
 
@@ -1070,7 +1064,7 @@ class MainClosetActivity : AppCompatActivity() {
 
                     Toast.makeText(
                         this@MainClosetActivity,
-                        "Item deleted and synced successfully",
+                        getString(R.string.toast_item_deleted),
                         Toast.LENGTH_SHORT
                     ).show()
 
@@ -1081,7 +1075,7 @@ class MainClosetActivity : AppCompatActivity() {
 
                     Toast.makeText(
                         this@MainClosetActivity,
-                        "Clothing item not found",
+                        getString(R.string.toast_clothing_item_not_found),
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -1096,7 +1090,7 @@ class MainClosetActivity : AppCompatActivity() {
 
                 Toast.makeText(
                     this@MainClosetActivity,
-                    "Deletion not confirmed. Please reconnect and sync.",
+                    getString(R.string.toast_delete_not_confirmed),
                     Toast.LENGTH_LONG
                 ).show()
 
@@ -1114,7 +1108,7 @@ class MainClosetActivity : AppCompatActivity() {
 
                 Toast.makeText(
                     this@MainClosetActivity,
-                    "Unable to confirm deletion. Please check your connection.",
+                    getString(R.string.toast_unable_confirm_deletion),
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -1140,7 +1134,7 @@ class MainClosetActivity : AppCompatActivity() {
 
             Toast.makeText(
                 this,
-                "Clothing item not found",
+                getString(R.string.toast_clothing_item_not_found),
                 Toast.LENGTH_SHORT
             ).show()
 
@@ -1170,6 +1164,8 @@ class MainClosetActivity : AppCompatActivity() {
                 R.id.tvClothingAnalysis
             )
 
+        val unknownLabel = getString(R.string.ai_value_unknown)
+
         fun formatValue(value: String?): String {
 
             val text = value?.trim().orEmpty()
@@ -1179,7 +1175,7 @@ class MainClosetActivity : AppCompatActivity() {
                 text.equals("unknown", ignoreCase = true)
             ) {
 
-                return "Unknown"
+                return unknownLabel
             }
 
             return text.split(" ").joinToString(" ") { word ->
@@ -1206,7 +1202,11 @@ class MainClosetActivity : AppCompatActivity() {
             convertToDisplayCategory(item.category)
 
         tvClothingCategory.text =
-            "$displayCategory · ${formatValue(item.subCategory)}"
+            getString(
+                R.string.clothing_category_subcategory_format,
+                displayCategory,
+                formatValue(item.subCategory)
+            )
 
         // Sleeve length
         val sleeveLength =
@@ -1224,18 +1224,18 @@ class MainClosetActivity : AppCompatActivity() {
 
                 when (item.sleeveLength?.trim()?.lowercase()) {
 
-                    "short" -> "Short Sleeve"
+                    "short" -> getString(R.string.sleeve_short)
 
-                    "long" -> "Long Sleeve"
+                    "long" -> getString(R.string.sleeve_long)
 
-                    "sleeveless" -> "Sleeveless"
+                    "sleeveless" -> getString(R.string.sleeve_sleeveless)
 
-                    else -> "Unknown"
+                    else -> unknownLabel
                 }
 
             } else {
 
-                "N/A"
+                getString(R.string.ai_value_na)
             }
 
         // Secondary color
@@ -1243,7 +1243,7 @@ class MainClosetActivity : AppCompatActivity() {
             item.secondaryColor
                 ?.takeIf { it.isNotBlank() }
                 ?.let { formatValue(it) }
-                ?: "None"
+                ?: getString(R.string.ai_value_none)
 
         // Estimated seasons
         val season =
@@ -1253,24 +1253,25 @@ class MainClosetActivity : AppCompatActivity() {
                 ?.filter { it.isNotBlank() }
                 ?.joinToString(", ") { formatValue(it) }
                 ?.takeIf { it.isNotBlank() }
-                ?: "Unknown"
+                ?: unknownLabel
 
         // Display saved AI analysis
-        tvClothingAnalysis.text = """
-            Color: ${formatValue(item.color)}
-            Secondary Color: $secondaryColor
-            Style: ${formatValue(item.style)}
-            Pattern: ${formatValue(item.pattern)}
-            Sleeve Length: $sleeveLength
-            Material: ${formatValue(item.material)}
-            Formality: ${formatValue(item.formality)}
-            Estimated Season: $season
-        """.trimIndent()
+        tvClothingAnalysis.text = getString(
+            R.string.clothing_analysis_summary_format,
+            formatValue(item.color),
+            secondaryColor,
+            formatValue(item.style),
+            formatValue(item.pattern),
+            sleeveLength,
+            formatValue(item.material),
+            formatValue(item.formality),
+            season
+        )
 
         // Open clothing details dialog
         AlertDialog.Builder(this)
             .setView(dialogView)
-            .setPositiveButton("Close", null)
+            .setPositiveButton(getString(R.string.action_close), null)
             .show()
     }
 
@@ -1282,18 +1283,14 @@ class MainClosetActivity : AppCompatActivity() {
         val userId = FirebaseAuth.getInstance().currentUser?.uid ?: return
         if (userId != activeUserId) return
         if (syncJob?.isActive == true) {
-            Toast.makeText(this, "Please wait until synchronization finishes.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.toast_wait_for_sync), Toast.LENGTH_LONG).show()
             return
         }
         AlertDialog.Builder(this)
-            .setTitle("Repair All Cloud Images")
-            .setMessage(
-                "Only continue on the original device if all clothing photos are displayed correctly.\n\n" +
-                        "Local photos will be checked and re-uploaded when needed. Clothing details and saved outfits will not be changed.\n\n" +
-                        "Keep the app open until finished."
-            )
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Repair All") { _, _ -> repairAllImages(userId) }
+            .setTitle(getString(R.string.dialog_repair_all_images_title))
+            .setMessage(getString(R.string.dialog_repair_all_images_message))
+            .setNegativeButton(getString(R.string.action_cancel), null)
+            .setPositiveButton(getString(R.string.action_repair_all)) { _, _ -> repairAllImages(userId) }
             .show()
     }
 
@@ -1307,7 +1304,7 @@ class MainClosetActivity : AppCompatActivity() {
             setPadding(48, 32, 48, 32)
         }
         val progressText = TextView(this).apply {
-            text = "Preparing images..."
+            text = getString(R.string.progress_preparing_images)
             textSize = 16f
         }
         val progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -1317,7 +1314,7 @@ class MainClosetActivity : AppCompatActivity() {
         container.addView(progressText)
         container.addView(progressBar)
         val progressDialog = AlertDialog.Builder(this)
-            .setTitle("Repairing Cloud Images")
+            .setTitle(getString(R.string.dialog_repairing_images_title))
             .setView(container)
             .setCancelable(false)
             .create()
@@ -1330,29 +1327,41 @@ class MainClosetActivity : AppCompatActivity() {
                         withContext(Dispatchers.Main) {
                             progressBar.max = total.coerceAtLeast(1)
                             progressBar.progress = completed
-                            progressText.text = "$completed / $total images processed\n\n$name"
+                            progressText.text = getString(
+                                R.string.progress_images_processed_format,
+                                completed,
+                                total,
+                                name
+                            )
                         }
                     }
                 }
                 progressDialog.dismiss()
                 if (FirebaseAuth.getInstance().currentUser?.uid != userId || isFinishing || isDestroyed) return@launch
                 AlertDialog.Builder(this@MainClosetActivity)
-                    .setTitle("Image Repair Finished")
+                    .setTitle(getString(R.string.dialog_image_repair_finished_title))
                     .setMessage(
-                        "Total images: ${result.total}\n" +
-                                "Re-uploaded: ${result.repaired}\n" +
-                                "Skipped: ${result.skipped}\n" +
-                                "Failed: ${result.failed}"
+                        getString(
+                            R.string.dialog_image_repair_finished_message,
+                            result.total,
+                            result.repaired,
+                            result.skipped,
+                            result.failed
+                        )
                     )
-                    .setPositiveButton("OK", null)
+                    .setPositiveButton(getString(R.string.action_ok), null)
                     .show()
             } catch (e: TimeoutCancellationException) {
-                Toast.makeText(this@MainClosetActivity, "Repair timed out. Please try again.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@MainClosetActivity, getString(R.string.toast_repair_timed_out), Toast.LENGTH_LONG).show()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.e("CLOUD_SYNC", "Bulk image repair failed", e)
-                Toast.makeText(this@MainClosetActivity, "Image repair failed: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(
+                    this@MainClosetActivity,
+                    getString(R.string.toast_image_repair_failed_format, e.message ?: ""),
+                    Toast.LENGTH_LONG
+                ).show()
             } finally {
                 progressDialog.dismiss()
             }

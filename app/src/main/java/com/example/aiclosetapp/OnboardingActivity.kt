@@ -22,18 +22,18 @@ class OnboardingActivity : AppCompatActivity() {
 
         val slides = listOf(
             OnboardingItem(
-                "Snap Your Apparel",
-                "Take quick photos of your clothing items. AI automatically cuts out backgrounds.",
+                getString(R.string.onboarding_slide_1_title),
+                getString(R.string.onboarding_slide_1_desc),
                 R.drawable.img_onboarding_1
             ),
             OnboardingItem(
-                "Curate & Mix",
-                "Pair tops, bottoms, and footwear effortlessly on an interactive digital canvas.",
+                getString(R.string.onboarding_slide_2_title),
+                getString(R.string.onboarding_slide_2_desc),
                 R.drawable.img_onboarding_2
             ),
             OnboardingItem(
-                "Plan For Events",
-                "Receive AI outfit recommendations tailored to weather and daily occasions.",
+                getString(R.string.onboarding_slide_3_title),
+                getString(R.string.onboarding_slide_3_desc),
                 R.drawable.img_onboarding_3
             )
         )

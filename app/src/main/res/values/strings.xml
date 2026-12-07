@@ -291,4 +291,98 @@
     <string name="dialog_image_repair_finished_message">Total images: %1$d\nRe-uploaded: %2$d\nSkipped: %3$d\nFailed: %4$d</string>
     <string name="toast_repair_timed_out">Repair timed out. Please try again.</string>
     <string name="toast_image_repair_failed_format">Image repair failed: %1$s</string>
+
+    <!-- Recommendation Screen -->
+    <string name="recommendation_title">Outfit Recommendation</string>
+    <string name="recommendation_weather_placeholder">Weather: --</string>
+    <string name="recommendation_weather_location_label">Weather Location</string>
+    <string name="radio_current_location">Current Location</string>
+    <string name="radio_choose_city">Choose City</string>
+    <string name="hint_enter_city_name">Enter City Name</string>
+    <string name="recommendation_location_placeholder">Location: --</string>
+    <string name="recommendation_select_event_label">Select Event</string>
+    <string name="btn_recommend_outfit">Recommend Outfit</string>
+    <string name="recommendation_result_title">Recommended Outfit</string>
+    <string name="recommendation_top_placeholder">Top: -</string>
+    <string name="recommendation_bottom_placeholder">Bottom: -</string>
+    <string name="recommendation_dress_placeholder">Dress: -</string>
+    <string name="recommendation_shoes_placeholder">Shoes: -</string>
+    <string name="recommendation_outerwear_placeholder">Outerwear: -</string>
+    <string name="btn_save_outfit">Save Outfit</string>
+
+    <!-- Recommendation Activity (Part 1) -->
+    <string name="event_select_prompt">Select an event</string>
+    <string name="event_school">School</string>
+    <string name="event_casual">Casual</string>
+    <string name="event_wedding">Wedding</string>
+    <string name="event_workout">Workout</string>
+    <string name="event_beach">Beach</string>
+    <string name="event_bonfire">Bonfire</string>
+
+    <string name="toast_location_permission_required">Location permission is required to use Current Location.</string>
+    <string name="toast_select_event_prompt">Please select an event.</string>
+    <string name="toast_select_city_prompt">Please select a city from the list.</string>
+    <string name="toast_location_unavailable">Unable to determine your location. Please enable Location Services or choose a city.</string>
+    <string name="toast_location_error_format">Location error: %1$s</string>
+
+    <string name="location_label_format">Location: %1$s</string>
+    <string name="location_detecting_current">Detecting current location...</string>
+    <string name="location_unavailable">Unavailable</string>
+
+    <!-- Recommendation Activity (Part 2) -->
+    <string name="toast_recommendation_failed_format">Recommendation failed: %1$s</string>
+    <string name="toast_please_log_in_first">Please log in first.</string>
+    <string name="toast_closet_empty">Your closet is empty. Please add clothing first.</string>
+
+    <string name="recommendation_weather_format">Weather: %1$s&#176;F</string>
+    <string name="recommendation_dress_format">Dress: %1$s</string>
+    <string name="recommendation_top_format">Top: %1$s</string>
+    <string name="recommendation_bottom_format">Bottom: %1$s</string>
+    <string name="recommendation_shoes_format">Shoes: %1$s</string>
+    <string name="recommendation_outerwear_format">Outerwear: %1$s</string>
+
+    <string name="toast_generate_outfit_first">Please generate an outfit recommendation first.</string>
+    <string name="toast_outfit_incomplete">The recommended outfit is incomplete.</string>
+    <string name="toast_account_changed_regenerate">Your account has changed. Please generate a new outfit.</string>
+    <string name="toast_outfit_saved_and_synced">Outfit saved and synced successfully!</string>
+    <string name="toast_outfit_saved_sync_pending">Outfit saved locally. Cloud sync pending.</string>
+    <string name="toast_save_outfit_failed_format">Failed to save outfit: %1$s</string>
+
+    <!-- Sign Up Screen -->
+    <string name="signup_subtitle">Start organizing your personal style</string>
+    <string name="hint_full_name">Full Name</string>
+    <string name="hint_email">Email</string>
+    <string name="hint_password">Password</string>
+    <string name="hint_date_of_birth">Date of Birth</string>
+    <string name="label_select_gender">Select Gender</string>
+    <string name="gender_male">Male</string>
+    <string name="gender_female">Female</string>
+
+    <!-- Sign Up Activity -->
+    <string name="error_enter_full_name">Please enter your full name</string>
+    <string name="error_enter_valid_email">Please enter a valid email address</string>
+    <string name="error_password_min_length">Password must be at least 8 characters</string>
+    <string name="error_password_letters_and_numbers">Password must contain letters and numbers</string>
+    <string name="error_enter_date_of_birth">Please enter your Date of Birth</string>
+    <string name="toast_select_gender">Please select a gender</string>
+
+    <string name="signup_error_email_in_use">This email is already registered. Please log in instead.</string>
+    <string name="signup_error_invalid_credentials">Invalid email address or password. Please check your information.</string>
+    <string name="signup_error_no_internet">No internet connection. Please check your network and try again.</string>
+    <string name="signup_error_unable_to_create">Unable to create your account. Please try again later.</string>
+    <string name="signup_error_user_info_unavailable">Account created, but user information is unavailable.</string>
+    <string name="signup_success_verify_email">Account created! Check your email to verify your account.</string>
+    <string name="signup_warning_verification_email_failed">Account created, but verification email could not be sent. Please try again later.</string>
+
+    <!-- Onboarding Screen -->
+    <string name="btn_skip">Skip</string>
+    <string name="btn_next">Next</string>
+
+    <!-- Onboarding Slides -->
+    <string name="onboarding_slide_1_title">Snap Your Apparel</string>
+    <string name="onboarding_slide_1_desc">Take quick photos of your clothing items. AI automatically cuts out backgrounds.</string>
+    <string name="onboarding_slide_2_title">Curate &amp; Mix</string>
+    <string name="onboarding_slide_2_desc">Pair tops, bottoms, and footwear effortlessly on an interactive digital canvas.</string>
+    <string name="onboarding_slide_3_title">Plan For Events</string>
+    <string name="onboarding_slide_3_desc">Receive AI outfit recommendations tailored to weather and daily occasions.</string>
 </resources>

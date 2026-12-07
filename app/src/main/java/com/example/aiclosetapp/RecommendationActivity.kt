@@ -28,8 +28,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 
 import com.example.aiclosetapp.database.ClothingDatabase
-import com.example.aiclosetapp.database.SavedOutfitEntity
 import com.example.aiclosetapp.database.OutfitCloudSyncManager
+import com.example.aiclosetapp.database.SavedOutfitEntity
 import com.google.firebase.auth.FirebaseAuth
 
 import kotlinx.coroutines.CancellationException
@@ -123,7 +123,7 @@ class RecommendationActivity : AppCompatActivity() {
                     spinnerEvent.selectedItem.toString()
 
                 if (
-                    selectedEvent != "Select an event" &&
+                    selectedEvent != getString(R.string.event_select_prompt) &&
                     radioCurrentLocation.isChecked
                 ) {
 
@@ -136,7 +136,7 @@ class RecommendationActivity : AppCompatActivity() {
 
                 Toast.makeText(
                     this,
-                    "Location permission is required to use Current Location.",
+                    getString(R.string.toast_location_permission_required),
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -325,13 +325,13 @@ class RecommendationActivity : AppCompatActivity() {
         // -----------------------------------------------------
 
         val events = arrayOf(
-            "Select an event",
-            "School",
-            "Casual",
-            "Wedding",
-            "Workout",
-            "Beach",
-            "Bonfire"
+            getString(R.string.event_select_prompt),
+            getString(R.string.event_school),
+            getString(R.string.event_casual),
+            getString(R.string.event_wedding),
+            getString(R.string.event_workout),
+            getString(R.string.event_beach),
+            getString(R.string.event_bonfire)
         )
 
         val eventAdapter = object : ArrayAdapter<String>(
@@ -409,11 +409,11 @@ class RecommendationActivity : AppCompatActivity() {
             val selectedEvent =
                 spinnerEvent.selectedItem.toString()
 
-            if (selectedEvent == "Select an event") {
+            if (selectedEvent == getString(R.string.event_select_prompt)) {
 
                 Toast.makeText(
                     this,
-                    "Please select an event.",
+                    getString(R.string.toast_select_event_prompt),
                     Toast.LENGTH_SHORT
                 ).show()
 
@@ -436,15 +436,17 @@ class RecommendationActivity : AppCompatActivity() {
 
                     Toast.makeText(
                         this,
-                        "Please select a city from the list.",
+                        getString(R.string.toast_select_city_prompt),
                         Toast.LENGTH_SHORT
                     ).show()
 
                     return@setOnClickListener
                 }
 
-                tvLocation.text =
-                    "Location: ${selectedLocationLabel ?: location.name}"
+                tvLocation.text = getString(
+                    R.string.location_label_format,
+                    selectedLocationLabel ?: location.name
+                )
 
                 requestRecommendation(
                     latitude = location.latitude,
@@ -530,25 +532,33 @@ class RecommendationActivity : AppCompatActivity() {
 
             try {
 
-                tvLocation.text =
-                    "Location: Detecting current location..."
+                tvLocation.text = getString(
+                    R.string.location_label_format,
+                    getString(R.string.location_detecting_current)
+                )
 
                 val location = getCurrentDeviceLocation()
 
                 if (location == null) {
 
-                    tvLocation.text = "Location: Unavailable"
+                    tvLocation.text = getString(
+                        R.string.location_label_format,
+                        getString(R.string.location_unavailable)
+                    )
 
                     Toast.makeText(
                         this@RecommendationActivity,
-                        "Unable to determine your location. Please enable Location Services or choose a city.",
+                        getString(R.string.toast_location_unavailable),
                         Toast.LENGTH_LONG
                     ).show()
 
                     return@launch
                 }
 
-                tvLocation.text = "Location: Current Location"
+                tvLocation.text = getString(
+                    R.string.location_label_format,
+                    getString(R.string.radio_current_location)
+                )
 
                 loadRecommendation(
                     latitude = location.latitude,
@@ -571,7 +581,7 @@ class RecommendationActivity : AppCompatActivity() {
 
                 Toast.makeText(
                     this@RecommendationActivity,
-                    "Location error: ${e.message}",
+                    getString(R.string.toast_location_error_format, e.message ?: ""),
                     Toast.LENGTH_LONG
                 ).show()
 
@@ -838,7 +848,7 @@ class RecommendationActivity : AppCompatActivity() {
 
                 Toast.makeText(
                     this@RecommendationActivity,
-                    "Recommendation failed: ${e.message}",
+                    getString(R.string.toast_recommendation_failed_format, e.message ?: ""),
                     Toast.LENGTH_LONG
                 ).show()
 
@@ -866,7 +876,7 @@ class RecommendationActivity : AppCompatActivity() {
 
             Toast.makeText(
                 this,
-                "Please log in first.",
+                getString(R.string.toast_please_log_in_first),
                 Toast.LENGTH_SHORT
             ).show()
 
@@ -897,7 +907,7 @@ class RecommendationActivity : AppCompatActivity() {
 
             Toast.makeText(
                 this,
-                "Your closet is empty. Please add clothing first.",
+                getString(R.string.toast_closet_empty),
                 Toast.LENGTH_LONG
             ).show()
 
@@ -910,8 +920,12 @@ class RecommendationActivity : AppCompatActivity() {
             event = event
         )
 
-        tvWeather.text =
-            "Weather: ${"%.1f".format(weather.temperature)}°F"
+        val noneLabel = getString(R.string.ai_value_none)
+
+        tvWeather.text = getString(
+            R.string.recommendation_weather_format,
+            "%.1f".format(weather.temperature)
+        )
 
         if (outfit.dress != null) {
 
@@ -920,7 +934,10 @@ class RecommendationActivity : AppCompatActivity() {
 
             tvDress.visibility = View.VISIBLE
 
-            tvDress.text = "Dress: ${outfit.dress.name}"
+            tvDress.text = getString(
+                R.string.recommendation_dress_format,
+                outfit.dress.name
+            )
 
         } else {
 
@@ -929,18 +946,26 @@ class RecommendationActivity : AppCompatActivity() {
             tvTop.visibility = View.VISIBLE
             tvBottom.visibility = View.VISIBLE
 
-            tvTop.text =
-                "Top: ${outfit.top?.name ?: "None"}"
+            tvTop.text = getString(
+                R.string.recommendation_top_format,
+                outfit.top?.name ?: noneLabel
+            )
 
-            tvBottom.text =
-                "Bottom: ${outfit.bottom?.name ?: "None"}"
+            tvBottom.text = getString(
+                R.string.recommendation_bottom_format,
+                outfit.bottom?.name ?: noneLabel
+            )
         }
 
-        tvShoes.text =
-            "Shoes: ${outfit.shoes?.name ?: "None"}"
+        tvShoes.text = getString(
+            R.string.recommendation_shoes_format,
+            outfit.shoes?.name ?: noneLabel
+        )
 
-        tvOuterwear.text =
-            "Outerwear: ${outfit.outerwear?.name ?: "None"}"
+        tvOuterwear.text = getString(
+            R.string.recommendation_outerwear_format,
+            outfit.outerwear?.name ?: noneLabel
+        )
 
         // Store current recommendation for saving
         currentOutfit = outfit
@@ -972,7 +997,7 @@ class RecommendationActivity : AppCompatActivity() {
 
             Toast.makeText(
                 this,
-                "Please generate an outfit recommendation first.",
+                getString(R.string.toast_generate_outfit_first),
                 Toast.LENGTH_SHORT
             ).show()
 
@@ -987,7 +1012,7 @@ class RecommendationActivity : AppCompatActivity() {
 
             Toast.makeText(
                 this,
-                "The recommended outfit is incomplete.",
+                getString(R.string.toast_outfit_incomplete),
                 Toast.LENGTH_SHORT
             ).show()
 
@@ -1001,7 +1026,7 @@ class RecommendationActivity : AppCompatActivity() {
 
             Toast.makeText(
                 this,
-                "Please log in first.",
+                getString(R.string.toast_please_log_in_first),
                 Toast.LENGTH_SHORT
             ).show()
 
@@ -1015,7 +1040,7 @@ class RecommendationActivity : AppCompatActivity() {
 
             Toast.makeText(
                 this,
-                "Your account has changed. Please generate a new outfit.",
+                getString(R.string.toast_account_changed_regenerate),
                 Toast.LENGTH_LONG
             ).show()
 
@@ -1156,11 +1181,11 @@ class RecommendationActivity : AppCompatActivity() {
 
                         if (cloudSyncSuccessful) {
 
-                            "Outfit saved and synced successfully!"
+                            getString(R.string.toast_outfit_saved_and_synced)
 
                         } else {
 
-                            "Outfit saved locally. Cloud sync pending."
+                            getString(R.string.toast_outfit_saved_sync_pending)
                         },
 
                         Toast.LENGTH_SHORT
@@ -1185,11 +1210,11 @@ class RecommendationActivity : AppCompatActivity() {
 
                     if (localSaveCompleted) {
 
-                        "Outfit saved locally. Cloud sync pending."
+                        getString(R.string.toast_outfit_saved_sync_pending)
 
                     } else {
 
-                        "Failed to save outfit: ${e.message}"
+                        getString(R.string.toast_save_outfit_failed_format, e.message ?: "")
                     },
 
                     Toast.LENGTH_LONG

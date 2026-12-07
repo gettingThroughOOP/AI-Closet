@@ -10,11 +10,11 @@ import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.UserProfileChangeRequest
-import com.google.firebase.auth.FirebaseAuthUserCollisionException
-import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.UserProfileChangeRequest
 import java.util.Calendar
 
 class SignUpActivity : AppCompatActivity() {
@@ -78,54 +78,52 @@ class SignUpActivity : AppCompatActivity() {
             val dob = etDob.text?.toString()?.trim().orEmpty()
 
             val selectedGender = when (toggleGroupGender.checkedButtonId) {
-                R.id.btnMale -> "Male"
-                R.id.btnFemale -> "Female"
+                R.id.btnMale -> getString(R.string.gender_male)
+                R.id.btnFemale -> getString(R.string.gender_female)
                 else -> ""
             }
 
             when {
                 name.isEmpty() -> {
-                    tilFullName.error = "Please enter your full name"
+                    tilFullName.error = getString(R.string.error_enter_full_name)
                     etFullName.requestFocus()
                 }
 
                 email.isEmpty() -> {
-                    tilEmail.error = "Please enter your email address"
+                    tilEmail.error = getString(R.string.error_enter_email_address)
                     etEmail.requestFocus()
                 }
 
                 !Patterns.EMAIL_ADDRESS.matcher(email).matches() -> {
-                    tilEmail.error = "Please enter a valid email address"
+                    tilEmail.error = getString(R.string.error_enter_valid_email)
                     etEmail.requestFocus()
                 }
 
                 password.isEmpty() -> {
-                    tilPassword.error = "Please enter a password"
+                    tilPassword.error = getString(R.string.error_enter_password)
                     etPassword.requestFocus()
                 }
 
                 password.length < 8 -> {
-                    tilPassword.error =
-                        "Password must be at least 8 characters"
+                    tilPassword.error = getString(R.string.error_password_min_length)
                     etPassword.requestFocus()
                 }
 
                 !password.any { it.isLetter() } ||
                         !password.any { it.isDigit() } -> {
-                    tilPassword.error =
-                        "Password must contain letters and numbers"
+                    tilPassword.error = getString(R.string.error_password_letters_and_numbers)
                     etPassword.requestFocus()
                 }
 
                 dob.isEmpty() -> {
-                    tilDob.error = "Please enter your Date of Birth"
+                    tilDob.error = getString(R.string.error_enter_date_of_birth)
                     etDob.requestFocus()
                 }
 
                 selectedGender.isEmpty() -> {
                     Toast.makeText(
                         this,
-                        "Please select a gender",
+                        getString(R.string.toast_select_gender),
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -159,19 +157,19 @@ class SignUpActivity : AppCompatActivity() {
                     val errorMessage = when (task.exception) {
 
                         is FirebaseAuthUserCollisionException -> {
-                            "This email is already registered. Please log in instead."
+                            getString(R.string.signup_error_email_in_use)
                         }
 
                         is FirebaseAuthInvalidCredentialsException -> {
-                            "Invalid email address or password. Please check your information."
+                            getString(R.string.signup_error_invalid_credentials)
                         }
 
                         is FirebaseNetworkException -> {
-                            "No internet connection. Please check your network and try again."
+                            getString(R.string.signup_error_no_internet)
                         }
 
                         else -> {
-                            "Unable to create your account. Please try again later."
+                            getString(R.string.signup_error_unable_to_create)
                         }
                     }
 
@@ -191,7 +189,7 @@ class SignUpActivity : AppCompatActivity() {
 
                     Toast.makeText(
                         this,
-                        "Account created, but user information is unavailable.",
+                        getString(R.string.signup_error_user_info_unavailable),
                         Toast.LENGTH_LONG
                     ).show()
 
@@ -224,7 +222,7 @@ class SignUpActivity : AppCompatActivity() {
                                 if (verificationTask.isSuccessful) {
                                     Toast.makeText(
                                         this,
-                                        "Account created! Check your email to verify your account.",
+                                        getString(R.string.signup_success_verify_email),
                                         Toast.LENGTH_LONG
                                     ).show()
 
@@ -250,7 +248,7 @@ class SignUpActivity : AppCompatActivity() {
 
                                     Toast.makeText(
                                         this,
-                                        "Account created, but verification email could not be sent. Please try again later.",
+                                        getString(R.string.signup_warning_verification_email_failed),
                                         Toast.LENGTH_LONG
                                     ).show()
                                 }

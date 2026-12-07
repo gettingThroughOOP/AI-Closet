@@ -16,7 +16,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Outfit Recommendation"
+            android:text="@string/recommendation_title"
             android:textColor="#FFFFFF"
             android:textSize="26sp"
             android:textStyle="bold"
@@ -28,7 +28,7 @@
             android:id="@+id/tvWeather"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Weather: --"
+            android:text="@string/recommendation_weather_placeholder"
             android:textColor="#FFFFFF"
             android:textSize="18sp"
             android:layout_marginBottom="20dp" />
@@ -38,7 +38,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Weather Location"
+            android:text="@string/recommendation_weather_location_label"
             android:textColor="#FFFFFF"
             android:textSize="16sp"
             android:layout_marginTop="12dp"
@@ -55,7 +55,7 @@
                 android:id="@+id/radioCurrentLocation"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Current Location"
+                android:text="@string/radio_current_location"
                 android:textColor="#FFFFFF"
                 android:checked="true" />
 
@@ -63,7 +63,7 @@
                 android:id="@+id/radioChooseCity"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Choose City"
+                android:text="@string/radio_choose_city"
                 android:textColor="#FFFFFF" />
 
         </RadioGroup>
@@ -74,7 +74,7 @@
             android:id="@+id/etCity"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Enter city name"
+            android:hint="@string/hint_enter_city_name"
             android:textColor="#FFFFFF"
             android:textColorHint="#888888"
             android:visibility="gone"
@@ -86,7 +86,7 @@
             android:id="@+id/tvLocation"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Location: --"
+            android:text="@string/recommendation_location_placeholder"
             android:textColor="#FFFFFF"
             android:textSize="16sp"
             android:layout_marginBottom="20dp" />
@@ -96,7 +96,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Select Event"
+            android:text="@string/recommendation_select_event_label"
             android:textColor="#FFFFFF"
             android:textSize="16sp"
             android:layout_marginBottom="8dp" />
@@ -113,7 +113,7 @@
             android:id="@+id/btnRecommend"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Recommend Outfit"
+            android:text="@string/btn_recommend_outfit"
             android:layout_marginBottom="28dp" />
 
         <!-- RECOMMENDATION RESULT TITLE -->
@@ -121,7 +121,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Recommended Outfit"
+            android:text="@string/recommendation_result_title"
             android:textColor="#FFFFFF"
             android:textSize="20sp"
             android:textStyle="bold"
@@ -133,7 +133,7 @@
             android:id="@+id/tvTop"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Top: -"
+            android:text="@string/recommendation_top_placeholder"
             android:textColor="#FFFFFF"
             android:textSize="18sp"
             android:layout_marginBottom="12dp" />
@@ -144,7 +144,7 @@
             android:id="@+id/tvBottom"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Bottom: -"
+            android:text="@string/recommendation_bottom_placeholder"
             android:textColor="#FFFFFF"
             android:textSize="18sp"
             android:layout_marginBottom="12dp" />
@@ -155,7 +155,7 @@
             android:id="@+id/tvDress"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Dress: -"
+            android:text="@string/recommendation_dress_placeholder"
             android:textColor="#FFFFFF"
             android:textSize="18sp"
             android:layout_marginBottom="12dp"
@@ -167,7 +167,7 @@
             android:id="@+id/tvShoes"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Shoes: -"
+            android:text="@string/recommendation_shoes_placeholder"
             android:textColor="#FFFFFF"
             android:textSize="18sp"
             android:layout_marginBottom="12dp" />
@@ -178,7 +178,7 @@
             android:id="@+id/tvOuterwear"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Outerwear: -"
+            android:text="@string/recommendation_outerwear_placeholder"
             android:textColor="#FFFFFF"
             android:textSize="18sp"
             android:layout_marginBottom="24dp" />
@@ -189,7 +189,7 @@
             android:id="@+id/btnSaveOutfit"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Save Outfit"
+            android:text="@string/btn_save_outfit"
             android:enabled="false"
             android:layout_marginBottom="24dp" />
 

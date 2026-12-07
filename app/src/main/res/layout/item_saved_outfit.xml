@@ -28,7 +28,7 @@
             android:id="@+id/tvOutfitEvent"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="SCHOOL OUTFIT"
+            android:text="@string/saved_outfit_event_placeholder"
             android:textColor="#FFD600"
             android:textSize="20sp"
             android:textStyle="bold"
@@ -65,7 +65,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="TOP"
+                        android:text="@string/saved_outfit_label_top"
                         android:textColor="#FFD600"
                         android:textSize="13sp"
                         android:textStyle="bold"
@@ -77,14 +77,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="140dp"
                         android:scaleType="centerCrop"
-                        android:contentDescription="Top clothing image"
+                        android:contentDescription="@string/saved_outfit_top_image_desc"
                         android:background="#444444" />
 
                     <TextView
                         android:id="@+id/tvTopName"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Top"
+                        android:text="@string/saved_outfit_top_placeholder"
                         android:textColor="#FFFFFF"
                         android:textSize="13sp"
                         android:gravity="center"
@@ -108,7 +108,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="BOTTOM"
+                        android:text="@string/saved_outfit_label_bottom"
                         android:textColor="#FFD600"
                         android:textSize="13sp"
                         android:textStyle="bold"
@@ -120,14 +120,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="140dp"
                         android:scaleType="centerCrop"
-                        android:contentDescription="Bottom clothing image"
+                        android:contentDescription="@string/saved_outfit_bottom_image_desc"
                         android:background="#444444" />
 
                     <TextView
                         android:id="@+id/tvBottomName"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Bottom"
+                        android:text="@string/saved_outfit_bottom_placeholder"
                         android:textColor="#FFFFFF"
                         android:textSize="13sp"
                         android:gravity="center"
@@ -156,7 +156,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="DRESS"
+                android:text="@string/saved_outfit_label_dress"
                 android:textColor="#FFD600"
                 android:textSize="13sp"
                 android:textStyle="bold"
@@ -168,14 +168,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="220dp"
                 android:scaleType="fitCenter"
-                android:contentDescription="Dress clothing image"
+                android:contentDescription="@string/saved_outfit_dress_image_desc"
                 android:background="#444444" />
 
             <TextView
                 android:id="@+id/tvDressName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Dress"
+                android:text="@string/saved_outfit_dress_placeholder"
                 android:textColor="#FFFFFF"
                 android:textSize="13sp"
                 android:gravity="center"
@@ -204,7 +204,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="SHOES"
+                    android:text="@string/saved_outfit_label_shoes"
                     android:textColor="#FFD600"
                     android:textSize="13sp"
                     android:textStyle="bold"
@@ -216,14 +216,14 @@
                     android:layout_width="match_parent"
                     android:layout_height="140dp"
                     android:scaleType="centerCrop"
-                    android:contentDescription="Shoes clothing image"
+                    android:contentDescription="@string/saved_outfit_shoes_image_desc"
                     android:background="#444444" />
 
                 <TextView
                     android:id="@+id/tvShoesName"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Shoes"
+                    android:text="@string/saved_outfit_shoes_placeholder"
                     android:textColor="#FFFFFF"
                     android:textSize="13sp"
                     android:gravity="center"
@@ -247,7 +247,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="OUTERWEAR"
+                    android:text="@string/saved_outfit_label_outerwear"
                     android:textColor="#FFD600"
                     android:textSize="13sp"
                     android:textStyle="bold"
@@ -259,14 +259,14 @@
                     android:layout_width="match_parent"
                     android:layout_height="140dp"
                     android:scaleType="centerCrop"
-                    android:contentDescription="Outerwear clothing image"
+                    android:contentDescription="@string/saved_outfit_outerwear_image_desc"
                     android:background="#444444" />
 
                 <TextView
                     android:id="@+id/tvOuterwearName"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="None"
+                    android:text="@string/ai_value_none"
                     android:textColor="#FFFFFF"
                     android:textSize="13sp"
                     android:gravity="center"
@@ -284,7 +284,7 @@
             android:id="@+id/tvOutfitWeather"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="70.6°F"
+            android:text="@string/saved_outfit_weather_placeholder"
             android:textColor="#CCCCCC"
             android:textSize="15sp"
             android:gravity="center"
@@ -294,7 +294,7 @@
             android:id="@+id/tvOutfitDate"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Nov 06, 2026"
+            android:text="@string/saved_outfit_date_placeholder"
             android:textColor="#AAAAAA"
             android:textSize="13sp"
             android:gravity="center"
@@ -308,7 +308,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="8dp"
-            android:text="Delete Outfit"
+            android:text="@string/btn_delete_outfit"
             android:textAllCaps="false" />
 
     </LinearLayout>

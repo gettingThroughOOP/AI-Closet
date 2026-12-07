@@ -116,20 +116,28 @@ class SavedOutfitAdapter(
     ) {
 
         val outfit = outfits[position]
+        val context = holder.itemView.context
 
         // -----------------------------------------------------
         // EVENT TITLE
         // -----------------------------------------------------
 
         holder.tvOutfitEvent.text =
-            "${outfit.event.uppercase(Locale.getDefault())} OUTFIT"
+            context.getString(
+                R.string.saved_outfit_event_title_format,
+                outfit.event.uppercase(Locale.getDefault())
+            )
 
         // -----------------------------------------------------
         // WEATHER
         // -----------------------------------------------------
 
+        val formattedTemp = "%.1f".format(outfit.temperature)
         holder.tvOutfitWeather.text =
-            "${"%.1f".format(outfit.temperature)}°F"
+            context.getString(
+                R.string.saved_outfit_temperature_format,
+                formattedTemp
+            )
 
         // -----------------------------------------------------
         // DATE
@@ -214,12 +222,14 @@ class SavedOutfitAdapter(
         textView: TextView
     ) {
 
+        val context = textView.context
+
         // Reset recycled view state
         imageView.setImageDrawable(null)
 
         if (clothingId == null) {
 
-            textView.text = "None"
+            textView.text = context.getString(R.string.ai_value_none)
             return
         }
 
@@ -227,7 +237,7 @@ class SavedOutfitAdapter(
 
         if (clothing == null) {
 
-            textView.text = "Item deleted"
+            textView.text = context.getString(R.string.saved_outfit_item_deleted)
             return
         }
 

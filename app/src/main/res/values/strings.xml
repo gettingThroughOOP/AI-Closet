@@ -418,4 +418,31 @@
     <string name="clothing_item_photo_desc">Clothing item photo</string>
     <string name="delete_item_desc">Delete Item</string>
 
+    <!-- Saved Outfit Card -->
+    <string name="saved_outfit_event_placeholder">SCHOOL OUTFIT</string>
+    <string name="saved_outfit_label_top">TOP</string>
+    <string name="saved_outfit_label_bottom">BOTTOM</string>
+    <string name="saved_outfit_label_dress">DRESS</string>
+    <string name="saved_outfit_label_shoes">SHOES</string>
+    <string name="saved_outfit_label_outerwear">OUTERWEAR</string>
+
+    <string name="saved_outfit_top_image_desc">Top clothing image</string>
+    <string name="saved_outfit_bottom_image_desc">Bottom clothing image</string>
+    <string name="saved_outfit_dress_image_desc">Dress clothing image</string>
+    <string name="saved_outfit_shoes_image_desc">Shoes clothing image</string>
+    <string name="saved_outfit_outerwear_image_desc">Outerwear clothing image</string>
+
+    <string name="saved_outfit_top_placeholder">Top</string>
+    <string name="saved_outfit_bottom_placeholder">Bottom</string>
+    <string name="saved_outfit_dress_placeholder">Dress</string>
+    <string name="saved_outfit_shoes_placeholder">Shoes</string>
+    <string name="saved_outfit_weather_placeholder">70.6&#176;F</string>
+    <string name="saved_outfit_date_placeholder">Nov 06, 2026</string>
+    <string name="btn_delete_outfit">Delete Outfit</string>
+
+    <!-- Saved Outfit Adapter -->
+    <string name="saved_outfit_event_title_format">%1$s OUTFIT</string>
+    <string name="saved_outfit_temperature_format">%1$s&#176;F</string>
+    <string name="saved_outfit_item_deleted">Item deleted</string>
+
 </resources>

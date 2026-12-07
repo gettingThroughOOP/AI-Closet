@@ -17,7 +17,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Clothing Details"
+            android:text="@string/clothing_details_title"
             android:textColor="#FFD700"
             android:textSize="24sp"
             android:textStyle="bold"
@@ -38,7 +38,7 @@
                 android:layout_height="match_parent"
                 android:padding="8dp"
                 android:scaleType="fitCenter"
-                android:contentDescription="Clothing photo" />
+                android:contentDescription="@string/clothing_photo_desc" />
 
         </com.google.android.material.card.MaterialCardView>
 
@@ -80,7 +80,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="AI Analysis Results"
+                    android:text="@string/ai_analysis_results_title"
                     android:textColor="#FFD700"
                     android:textSize="18sp"
                     android:textStyle="bold"

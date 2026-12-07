@@ -20,7 +20,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:paddingStart="0dp"
-            android:text="← Back to Settings"
+            android:text="@string/btn_back_to_settings"
             android:textColor="#A0A0A0" />
 
         <!-- Page Header -->
@@ -29,7 +29,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:fontFamily="sans-serif-black"
-            android:text="How to Use AI Closet"
+            android:text="@string/tutorial_title"
             android:textColor="#FFFFFF"
             android:textSize="28sp"
             android:textStyle="bold" />
@@ -39,7 +39,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:layout_marginBottom="24dp"
-            android:text="Follow these quick steps to digitize your wardrobe and build outfits."
+            android:text="@string/tutorial_subtitle"
             android:textColor="#A0A0A0"
             android:textSize="14sp" />
 
@@ -62,7 +62,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="STEP 1"
+                    android:text="@string/tutorial_step_1_label"
                     android:textColor="#BB86FC"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -71,7 +71,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Click on 'Add Clothing' to Upload Your Clothes"
+                    android:text="@string/tutorial_step_1_title"
                     android:textColor="#FFFFFF"
                     android:textSize="17sp"
                     android:textStyle="bold" />
@@ -81,7 +81,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:lineSpacingExtra="3dp"
-                    android:text="Tap the Add Item button on your closet screen to take a photo with your camera or pick an image from your gallery. Lay items flat in good lighting for the sharpest results."
+                    android:text="@string/tutorial_step_1_desc"
                     android:textColor="#B0B0B0"
                     android:textSize="13sp" />
             </LinearLayout>
@@ -106,7 +106,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="STEP 2"
+                    android:text="@string/tutorial_step_2_label"
                     android:textColor="#BB86FC"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -115,7 +115,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Automatic AI Tagging &amp; Sorting"
+                    android:text="@string/tutorial_step_2_title"
                     android:textColor="#FFFFFF"
                     android:textSize="17sp"
                     android:textStyle="bold" />
@@ -125,7 +125,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:lineSpacingExtra="3dp"
-                    android:text="Our computer vision model automatically detects the clothing category (tops, bottoms, shoes, outerwear), color, and style—saving each piece straight into your organized digital closet."
+                    android:text="@string/tutorial_step_2_desc"
                     android:textColor="#B0B0B0"
                     android:textSize="13sp" />
             </LinearLayout>
@@ -150,7 +150,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="STEP 3"
+                    android:text="@string/tutorial_step_3_label"
                     android:textColor="#BB86FC"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -159,7 +159,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Browse &amp; Filter Your Wardrobe"
+                    android:text="@string/tutorial_step_3_title"
                     android:textColor="#FFFFFF"
                     android:textSize="17sp"
                     android:textStyle="bold" />
@@ -169,7 +169,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:lineSpacingExtra="3dp"
-                    android:text="Use the category tabs to quickly view all your shirts, pants, jackets, or shoes in one place. Tap any item to inspect its details, edit tags, or remove pieces you no longer wear."
+                    android:text="@string/tutorial_step_3_desc"
                     android:textColor="#B0B0B0"
                     android:textSize="13sp" />
             </LinearLayout>
@@ -194,7 +194,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="STEP 4"
+                    android:text="@string/tutorial_step_4_label"
                     android:textColor="#BB86FC"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -203,7 +203,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Generate Smart Outfit Ideas"
+                    android:text="@string/tutorial_step_4_title"
                     android:textColor="#FFFFFF"
                     android:textSize="17sp"
                     android:textStyle="bold" />
@@ -213,7 +213,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:lineSpacingExtra="3dp"
-                    android:text="Head to the Outfit Generator to get AI-curated combinations matched by color harmony, occasion, and weather—or mix and match items manually to build your own look."
+                    android:text="@string/tutorial_step_4_desc"
                     android:textColor="#B0B0B0"
                     android:textSize="13sp" />
             </LinearLayout>
@@ -238,7 +238,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="STEP 5"
+                    android:text="@string/tutorial_step_5_label"
                     android:textColor="#BB86FC"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -247,7 +247,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Save Your Favorite Looks"
+                    android:text="@string/tutorial_step_5_title"
                     android:textColor="#FFFFFF"
                     android:textSize="17sp"
                     android:textStyle="bold" />
@@ -257,7 +257,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:lineSpacingExtra="3dp"
-                    android:text="Bookmark outfits you love so they are always ready for busy mornings, trips, or special events."
+                    android:text="@string/tutorial_step_5_desc"
                     android:textColor="#B0B0B0"
                     android:textSize="13sp" />
             </LinearLayout>

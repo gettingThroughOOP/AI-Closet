@@ -51,7 +51,6 @@
     <string name="error_password_required_delete">Password is required to delete your account.</string>
     <string name="toast_account_deleted">Your account has been permanently deleted.</string>
     <string name="error_incorrect_password_delete">Incorrect password. Account was not deleted.</string>
-    <string name="error_no_internet">No internet connection. Please try again.</string>
     <string name="error_please_try_again">Please try again.</string>
     <string name="error_delete_account_format">Unable to delete account: %1$s</string>
 
@@ -368,7 +367,6 @@
 
     <string name="signup_error_email_in_use">This email is already registered. Please log in instead.</string>
     <string name="signup_error_invalid_credentials">Invalid email address or password. Please check your information.</string>
-    <string name="signup_error_no_internet">No internet connection. Please check your network and try again.</string>
     <string name="signup_error_unable_to_create">Unable to create your account. Please try again later.</string>
     <string name="signup_error_user_info_unavailable">Account created, but user information is unavailable.</string>
     <string name="signup_success_verify_email">Account created! Check your email to verify your account.</string>
@@ -385,4 +383,39 @@
     <string name="onboarding_slide_2_desc">Pair tops, bottoms, and footwear effortlessly on an interactive digital canvas.</string>
     <string name="onboarding_slide_3_title">Plan For Events</string>
     <string name="onboarding_slide_3_desc">Receive AI outfit recommendations tailored to weather and daily occasions.</string>
+
+    <!-- Tutorial Screen -->
+    <string name="btn_back_to_settings">&#8592; Back to Settings</string>
+    <string name="tutorial_title">How to Use AI Closet</string>
+    <string name="tutorial_subtitle">Follow these quick steps to digitize your wardrobe and build outfits.</string>
+
+    <string name="tutorial_step_1_label">STEP 1</string>
+    <string name="tutorial_step_1_title">Click on "Add Clothing" to Upload Your Clothes"</string>
+    <string name="tutorial_step_1_desc">Tap the Add Item button on your closet screen to take a photo with your camera or pick an image from your gallery. Lay items flat in good lighting for the sharpest results.</string>
+
+    <string name="tutorial_step_2_label">STEP 2</string>
+    <string name="tutorial_step_2_title">Automatic AI Tagging &amp; Sorting</string>
+    <string name="tutorial_step_2_desc">Our computer vision model automatically detects the clothing category (tops, bottoms, shoes, outerwear), color, and style&#8212;saving each piece straight into your organized digital closet.</string>
+
+    <string name="tutorial_step_3_label">STEP 3</string>
+    <string name="tutorial_step_3_title">Browse &amp; Filter Your Wardrobe</string>
+    <string name="tutorial_step_3_desc">Use the category tabs to quickly view all your shirts, pants, jackets, or shoes in one place. Tap any item to inspect its details, edit tags, or remove pieces you no longer wear.</string>
+
+    <string name="tutorial_step_4_label">STEP 4</string>
+    <string name="tutorial_step_4_title">Generate Smart Outfit Ideas</string>
+    <string name="tutorial_step_4_desc">Head to the Outfit Generator to get AI-curated combinations matched by color harmony, occasion, and weather&#8212;or mix and match items manually to build your own look.</string>
+
+    <string name="tutorial_step_5_label">STEP 5</string>
+    <string name="tutorial_step_5_title">Save Your Favorite Looks</string>
+    <string name="tutorial_step_5_desc">Bookmark outfits you love so they are always ready for busy mornings, trips, or special events.</string>
+    <string name="error_no_internet">No internet connection. Please check your network and try again.</string>
+
+    <!-- Clothing Details Dialog -->
+    <string name="clothing_details_title">Clothing Details</string>
+    <string name="clothing_photo_desc">Clothing photo</string>
+
+    <!-- Clothing Grid Item -->
+    <string name="clothing_item_photo_desc">Clothing item photo</string>
+    <string name="delete_item_desc">Delete Item</string>
+
 </resources>

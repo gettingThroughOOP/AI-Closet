@@ -165,7 +165,7 @@ class SignUpActivity : AppCompatActivity() {
                         }
 
                         is FirebaseNetworkException -> {
-                            getString(R.string.signup_error_no_internet)
+                            getString(R.string.error_no_internet)
                         }
 
                         else -> {

@@ -21,7 +21,7 @@
             android:layout_width="0dp"
             android:layout_height="160dp"
             android:scaleType="centerCrop"
-            android:contentDescription="Clothing item photo"
+            android:contentDescription="@string/clothing_item_photo_desc"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
@@ -58,7 +58,7 @@
             android:layout_margin="8dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_menu_close_clear_cancel"
-            android:contentDescription="Delete Item"
+            android:contentDescription="@string/delete_item_desc"
             app:tint="#FFFFFF"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />
